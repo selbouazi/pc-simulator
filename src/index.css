@@ -1,0 +1,63 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter Variable', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'Cascadia Code', monospace;
+
+  --color-ink-950: #06080b;
+  --color-ink-900: #0c1015;
+  --color-ink-800: #141a21;
+  --color-ink-700: #212a34;
+  --color-ink-600: #344150;
+  --color-ink-400: #8593a3;
+  --color-ink-200: #c9d2dc;
+  --color-ink-100: #e7ecf1;
+
+  /* Código de colores de lo que viaja por el PC (ver src/data/visual.ts) */
+  --color-flow-datos: #22d3ee;
+  --color-flow-instrucciones: #fb923c;
+  --color-flow-direcciones: #facc15;
+  --color-flow-control: #f8fafc;
+  --color-flow-12v: #ef4444;
+  --color-flow-5v: #c2410c;
+  --color-flow-33v: #a855f7;
+
+  --color-pc-a: #38bdf8;
+  --color-pc-b: #f59e0b;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-ink-950);
+  }
+
+  body {
+    margin: 0;
+    font-family: var(--font-sans);
+    color: var(--color-ink-100);
+    background: var(--color-ink-950);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-flow-datos);
+    outline-offset: 2px;
+  }
+}
+
+.glass {
+  background: rgb(12 16 21 / 72%);
+  backdrop-filter: blur(14px) saturate(140%);
+  border: 1px solid rgb(255 255 255 / 9%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *:not(.allow-fade),
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

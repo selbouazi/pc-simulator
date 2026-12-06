@@ -4,20 +4,12 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#06080b" />
     <meta
       name="description"
-      content="Web educativa e interactiva que explica, paso a paso y con animaciones, qué pasa dentro de un PC cuando abres un programa."
+      content="Simulación 3D interactiva de cómo funciona un PC por dentro: de la torre al transistor, comparando un PC con gráfica integrada y otro con gráfica dedicada."
     />
     <title>Cómo funciona un PC por dentro</title>
-    <script>
-      try {
-        const stored = localStorage.getItem('pc-simulator:tema')
-        const dark = window.matchMedia('(prefers-color-scheme: dark)').matches
-        document.documentElement.dataset.theme = stored === 'light' || stored === 'dark' ? stored : dark ? 'dark' : 'light'
-      } catch {
-        document.documentElement.dataset.theme = 'light'
-      }
-    </script>
   </head>
   <body>
     <div id="root"></div>
