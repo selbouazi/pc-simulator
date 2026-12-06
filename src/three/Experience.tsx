@@ -1,12 +1,14 @@
 import { PerformanceMonitor, useProgress } from '@react-three/drei'
 import { Canvas } from '@react-three/fiber'
-import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing'
+import { Bloom, EffectComposer, Outline, Selection, Vignette } from '@react-three/postprocessing'
 import { Suspense, useState } from 'react'
 import { ACESFilmicToneMapping } from 'three'
 import { useReducedMotion } from '../hooks/useReducedMotion'
 import { useAppStore } from '../store/useAppStore'
 import { CameraRig } from './CameraRig'
-import { PlaceholderTower } from './PlaceholderTower'
+import { IntroAtmosphere } from './pc/IntroAtmosphere'
+import { PartLabels } from './pc/PartLabels'
+import { PcModel } from './pc/PcModel'
 import { Studio } from './Studio'
 
 /** Escala de píxeles para cada calidad. En «auto» se ajusta sola según los fps. */
@@ -39,17 +41,22 @@ export default function Experience() {
           />
         )}
         <CameraRig reducedMotion={reducedMotion} />
-        <Suspense fallback={null}>
-          <Studio />
-          <PlaceholderTower />
-        </Suspense>
-        {effects && (
-          <EffectComposer multisampling={4}>
-            <Bloom mipmapBlur luminanceThreshold={0.85} luminanceSmoothing={0.2} intensity={0.7} />
-            <Vignette offset={0.25} darkness={0.6} />
-          </EffectComposer>
-        )}
+        <Selection>
+          <Suspense fallback={null}>
+            <Studio />
+            <PcModel />
+            <IntroAtmosphere />
+          </Suspense>
+          {effects && (
+            <EffectComposer multisampling={4} autoClear={false}>
+              <Outline blur edgeStrength={4} visibleEdgeColor={0x22d3ee} hiddenEdgeColor={0x0e4f5c} xRay />
+              <Bloom mipmapBlur luminanceThreshold={0.85} luminanceSmoothing={0.2} intensity={0.7} />
+              <Vignette offset={0.25} darkness={0.6} />
+            </EffectComposer>
+          )}
+        </Selection>
       </Canvas>
+      <PartLabels />
       <AssetLoader />
     </div>
   )
