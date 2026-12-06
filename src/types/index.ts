@@ -1,105 +1,65 @@
-export type PcId = 'A' | 'B'
+export type Vec3 = [number, number, number]
 
-export type PartId =
-  | 'mouse'
-  | 'ports'
-  | 'chipset'
+export type PcId = 'A' | 'B'
+export type Level = 'simple' | 'tecnico'
+export type Speed = 'lento' | 'normal' | 'real'
+export type Quality = 'auto' | 'alta' | 'baja'
+
+/** Piezas que una escena puede mostrar. Cada una tendrá su modelo 3D a partir de la fase 2. */
+export type ComponentId =
+  | 'torre'
+  | 'placa'
   | 'cpu'
-  | 'cores'
-  | 'cacheL1'
-  | 'cacheL2'
-  | 'cacheL3'
-  | 'igpu'
+  | 'disipador'
   | 'ram'
   | 'ssd'
-  | 'pcie'
+  | 'fuente'
   | 'gpu'
-  | 'vram'
-  | 'psu'
+  | 'ventiladores'
   | 'monitor'
+  | 'bios'
+  | 'nucleo'
+  | 'transistor'
 
-export type BusId =
-  | 'mouseUsb'
-  | 'usbChipset'
-  | 'chipsetCpu'
-  | 'nvme'
-  | 'memory'
-  | 'l3l2'
-  | 'l2l1'
-  | 'l1core'
-  | 'cpuIgpu'
-  | 'igpuRam'
-  | 'igpuOut'
-  | 'cableA'
-  | 'pcie'
-  | 'gpuVram'
-  | 'gpuOut'
-  | 'cableB'
-
-export interface PartInfo {
-  name: string
-  summary: string
-  details: string[]
-  fact?: string
+/** Plano de cámara de la escena: desde dónde mira, hacia dónde y con qué ángulo de visión. */
+export interface CameraShot {
+  position: Vec3
+  target: Vec3
+  fov: number
 }
 
-export interface BusInfo {
-  name: string
-  description: string
+export interface SceneText {
+  simple: string
+  tecnico: string
 }
 
-export interface PcConfig {
+export interface SceneAction {
+  id: string
+  label: string
+}
+
+export interface SceneDef {
+  id: string
+  /** Nombre corto para la barra de escenas. */
+  shortTitle: string
+  title: string
+  text: SceneText
+  /** Ampliación que se abre con «Saber más». */
+  more: string
+  /** Qué cambia en esta escena entre el PC A y el PC B. */
+  pcDiff?: Record<PcId, string>
+  camera: CameraShot
+  components: ComponentId[]
+  /** Identificadores de las animaciones que se activan en la escena. */
+  animations: string[]
+  /** Botones de simulación propios de la escena. */
+  actions?: SceneAction[]
+}
+
+export interface PcSpec {
   id: PcId
   name: string
   shortName: string
-  description: string
-  parts: PartId[]
-  buses: BusId[]
-}
-
-export interface RouteSegment {
-  bus: BusId
-  /** Recorre el bus en sentido contrario al de su trazado. */
-  reverse?: boolean
-  /** Nombre de lo que viaja por este tramo. */
-  label: string
-}
-
-export interface SoftwareLayer {
-  label: string
-  detail: string
-}
-
-export interface StepDiff {
-  text: string
-  parts: PartId[]
-  buses: BusId[]
-}
-
-export interface StepVariant {
-  text: string
-  why: string
-  route: RouteSegment[]
-  highlight: PartId[]
-  diff?: StepDiff
-  /** Estado de la pantalla al terminar el paso. */
-  screen?: 'desktop' | 'window'
-}
-
-export interface Step {
-  id: string
-  shortTitle: string
-  title: string
-  software?: {
-    title: string
-    layers: SoftwareLayer[]
-  }
-  variants: Record<PcId, StepVariant>
-}
-
-export interface Animation {
-  id: string
-  title: string
-  description: string
-  steps: Step[]
+  summary: string
+  specs: { label: string; value: string }[]
 }
