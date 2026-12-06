@@ -1,0 +1,141 @@
+import { useRef, useState } from 'react'
+import { pcs } from '../data/pcs'
+import { SCENE_COUNT, scenes } from '../data/scenes'
+import { useReducedMotion } from '../hooks/useReducedMotion'
+import { useAppStore } from '../store/useAppStore'
+import { scrollToScene } from '../timeline/scrollTimeline'
+import type { SceneDef } from '../types'
+
+/**
+ * Panel con el texto de la escena activa.
+ * Escritorio: a la derecha, semitransparente. Móvil: tarjeta inferior que se despliega.
+ */
+export function InfoPanel() {
+  const index = useAppStore((s) => s.sceneIndex)
+  const scene = scenes[index]
+  // La clave reinicia «Saber más» y el estado de la tarjeta al cambiar de escena.
+  return <PanelContent key={scene.id} scene={scene} index={index} />
+}
+
+function PanelContent({ scene, index }: { scene: SceneDef; index: number }) {
+  const level = useAppStore((s) => s.level)
+  const pc = useAppStore((s) => s.pc)
+  const togglePc = useAppStore((s) => s.togglePc)
+  const reducedMotion = useReducedMotion()
+  const [moreOpen, setMoreOpen] = useState(false)
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const swipe = useRef<number | null>(null)
+  const other = pc === 'A' ? 'B' : 'A'
+
+  const runAction = (id: string) => {
+    if (id === 'volver-a-empezar') scrollToScene(0, !reducedMotion)
+    if (id === 'cambiar-pc') togglePc()
+  }
+  const available = (id: string) => id === 'volver-a-empezar' || id === 'cambiar-pc'
+
+  return (
+    <aside
+      id="panel"
+      aria-labelledby="panel-titulo"
+      className={`glass fixed inset-x-2 bottom-2 z-20 flex max-h-[70vh] flex-col rounded-2xl transition-transform md:inset-x-auto md:top-24 md:right-4 md:bottom-auto md:max-h-[calc(100vh-7.5rem)] md:w-[22rem] md:translate-y-0 lg:right-6 lg:w-[24rem] ${
+        sheetOpen ? 'translate-y-0' : 'translate-y-[calc(100%-7.5rem)]'
+      }`}
+    >
+      {/* Asa de la tarjeta (solo móvil): toque o deslizamiento vertical */}
+      <button
+        type="button"
+        className="flex shrink-0 justify-center pt-2 pb-1 md:hidden"
+        aria-expanded={sheetOpen}
+        aria-controls="panel-cuerpo"
+        aria-label={sheetOpen ? 'Contraer el panel' : 'Desplegar el panel'}
+        onClick={() => setSheetOpen((open) => !open)}
+        onPointerDown={(event) => (swipe.current = event.clientY)}
+        onPointerUp={(event) => {
+          if (swipe.current === null) return
+          const dy = event.clientY - swipe.current
+          if (dy < -30) setSheetOpen(true)
+          if (dy > 30) setSheetOpen(false)
+          swipe.current = null
+        }}
+      >
+        <span className="h-1 w-10 rounded-full bg-ink-400" />
+      </button>
+
+      <div id="panel-cuerpo" className="overflow-y-auto px-5 pt-2 pb-5 md:pt-5">
+        <div aria-live="polite">
+          <p className="font-mono text-[11px] tracking-widest text-flow-datos uppercase">
+            Escena {String(index).padStart(2, '0')} / {SCENE_COUNT - 1}
+          </p>
+          <h1 id="panel-titulo" className="mt-1 text-xl leading-tight font-semibold text-white">
+            {scene.title}
+          </h1>
+          <p className="mt-2 text-[15px] leading-relaxed text-ink-200">{scene.text[level]}</p>
+        </div>
+
+        {scene.pcDiff && (
+          <div
+            className="mt-4 rounded-lg border-l-2 bg-white/[0.04] px-3 py-2.5 text-sm"
+            style={{ borderColor: pc === 'A' ? 'var(--color-pc-a)' : 'var(--color-pc-b)' }}
+          >
+            <p className="text-xs font-semibold text-ink-400">En el {pcs[pc].name}</p>
+            <p className="mt-0.5 text-ink-100">{scene.pcDiff[pc]}</p>
+            <button type="button" onClick={togglePc} className="mt-1.5 text-xs font-semibold text-flow-datos hover:underline">
+              Comparar con el PC {other} →
+            </button>
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={() => setMoreOpen((open) => !open)}
+          aria-expanded={moreOpen}
+          aria-controls="saber-mas"
+          className="mt-4 text-sm font-semibold text-ink-100 hover:text-white"
+        >
+          {moreOpen ? '− Saber menos' : '+ Saber más'}
+        </button>
+        {moreOpen && (
+          <p id="saber-mas" className="mt-2 text-sm leading-relaxed text-ink-200">
+            {scene.more}
+          </p>
+        )}
+
+        {scene.actions && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            {scene.actions.map((action) => (
+              <button
+                key={action.id}
+                type="button"
+                disabled={!available(action.id)}
+                onClick={() => runAction(action.id)}
+                title={available(action.id) ? undefined : 'Disponible en una fase posterior'}
+                className="rounded-lg bg-ink-700 px-3 py-1.5 text-xs font-semibold ring-1 ring-white/10 enabled:hover:bg-ink-600 disabled:cursor-not-allowed disabled:opacity-45"
+              >
+                {action.label}
+              </button>
+            ))}
+          </div>
+        )}
+
+        <div className="mt-5 flex items-center justify-between gap-2 border-t border-white/10 pt-3 md:hidden">
+          <button
+            type="button"
+            disabled={index === 0}
+            onClick={() => scrollToScene(index - 1, !reducedMotion)}
+            className="rounded-lg px-2 py-1 text-sm font-semibold disabled:opacity-40"
+          >
+            ← Anterior
+          </button>
+          <button
+            type="button"
+            disabled={index === SCENE_COUNT - 1}
+            onClick={() => scrollToScene(index + 1, !reducedMotion)}
+            className="rounded-lg px-2 py-1 text-sm font-semibold disabled:opacity-40"
+          >
+            Siguiente →
+          </button>
+        </div>
+      </div>
+    </aside>
+  )
+}
