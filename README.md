@@ -8,13 +8,18 @@ Se pueden comparar dos PCs:
 
 La idea es que todo sea un único objeto 3D que nunca se corta: la cámara se acerca, las piezas se abren y cada escena nace de la anterior.
 
-> **Estado:** fase 1 de 8 (esqueleto). Ya funcionan la línea de tiempo ligada al scroll, las 15 escenas definidas como datos, la cámara, el panel de texto y los controles. La torre es todavía un modelo provisional: los modelos detallados llegan en la fase 2.
+> **Estado:** fase 2 de 8 (PC y despiece). Ya están el PC modelado pieza a pieza, la portada, la vista general con etiquetas, el despiece con la analogía de la cocina y el cambio animado entre el PC A y el PC B. Las escenas 3 a 14 tienen texto y plano de cámara, pero todavía no sus animaciones propias.
 
 ## Qué hay ahora mismo
 
 - **Escena 3D** con React Three Fiber:
   - estudio oscuro con reflejos generados en local, sombras de contacto y bloom;
-  - una torre provisional con las medidas de una caja ATX media.
+  - un PC completo modelado por código con medidas reales: caja ATX media con cristal templado, placa base con zócalo LGA, VRM, ranuras y conectores, CPU, disipador de torre con tubos de calor, dos módulos DDR5, SSD M.2, fuente, ventiladores y cables;
+  - en el PC B, además, tarjeta gráfica de doble ranura con tres ventiladores y su cable de 8 pines, y dos ventiladores frontales.
+- **Escena 0 (portada):** la torre se balancea despacio en una sala oscura, con polvo flotando en un haz de luz. Al bajar, el cristal se aclara y la cámara entra.
+- **Escena 1 (vista general):** las etiquetas aparecen una a una. Al pasar el ratón por una pieza se resalta y sale una tarjeta con su nombre, qué hace y un dato curioso; al pulsarla, la web salta a su escena.
+- **Escena 2 (despiece):** las piezas se separan agrupadas por función, unidas a la placa con líneas finas, y se iluminan por turnos con su papel en la cocina (la CPU es el cocinero, la RAM la encimera…). Al seguir bajando vuelven a su sitio con un pequeño rebote.
+- **Cambio PC A / PC B** en cualquier escena: la gráfica entra deslizándose, crecen los ventiladores frontales y cambian las etiquetas de la RAM (8 / 16 GB) y de la fuente (350 / 650 W).
 - **Scroll como control principal.** El scroll de la página mueve una línea de tiempo global y cada escena ocupa un tramo:
   - la primera parte del tramo es un plano fijo para leer;
   - el resto es la transición de cámara hacia la escena siguiente.
@@ -37,7 +42,7 @@ La idea es que todo sea un único objeto 3D que nunca se corta: la cámara se ac
 | 3D | three.js, React Three Fiber y drei |
 | Scroll | GSAP ScrollTrigger sobre el scroll nativo de la página |
 | Estado | Zustand |
-| Efectos | postprocessing (bloom y viñeta) |
+| Efectos | postprocessing (bloom, viñeta y contorno de la pieza señalada) |
 | Interfaz | Tailwind CSS |
 | Tipografía | Inter y JetBrains Mono (incluidas en el proyecto, sin CDN) |
 | Linter | Oxlint con reglas de React y accesibilidad |
@@ -76,6 +81,7 @@ Abre la dirección que muestra la terminal (por defecto `http://localhost:5173`)
 src/
 ├── data/
 │   ├── scenes.ts      # Las 15 escenas: textos, plano de cámara, piezas y animaciones
+│   ├── parts.ts       # Piezas: nombre, función, dato curioso, analogía y escena a la que llevan
 │   ├── pcs.ts         # Ficha del PC A y del PC B
 │   └── visual.ts      # Código de colores de lo que viaja (datos, instrucciones, energía…)
 ├── store/
@@ -87,8 +93,17 @@ src/
 │   ├── Experience.tsx       # Lienzo 3D, calidad automática y postprocesado
 │   ├── CameraRig.tsx        # Cámara guiada por el scroll y giro limitado al arrastrar
 │   ├── Studio.tsx           # Luces, entorno y suelo
-│   ├── PlaceholderTower.tsx # Torre provisional (se sustituye en la fase 2)
-│   └── simClock.ts          # Reloj de la simulación (pausa y velocidad)
+│   ├── simClock.ts          # Reloj de la simulación (pausa y velocidad)
+│   └── pc/
+│       ├── PcModel.tsx      # El PC entero: piezas interactivas, despiece y cambio A/B
+│       ├── choreography.ts  # Qué pasa en cada punto del scroll (despiece, cristal, etiquetas…)
+│       ├── layout.ts        # Hacia dónde sale cada pieza y dónde va su etiqueta
+│       ├── dims.ts          # Medidas reales y posiciones sobre la placa
+│       ├── materials.ts     # Materiales PBR compartidos
+│       ├── textures.ts      # Texturas pintadas en canvas (pistas de la placa, rejillas, pegatinas)
+│       ├── PartLabels.tsx   # Etiquetas y tarjeta flotante (HTML encima del lienzo)
+│       ├── IntroAtmosphere.tsx # Haz de luz y polvo de la portada
+│       └── Case, Motherboard, Cpu, Cooler, Ram, Ssd, Gpu, Psu, CaseFans, Cables (.tsx)
 ├── ui/                # Interfaz 2D sobre el lienzo: barra superior, escenas, panel…
 ├── hooks/             # Teclado y movimiento reducido
 ├── types/             # Tipos compartidos
@@ -122,13 +137,17 @@ Las coordenadas 3D están en centímetros. La torre está centrada en el origen,
 ## Hoja de ruta
 
 1. ~~Esqueleto~~
-2. PC y despiece (escenas 0, 1 y 2, cambio A/B animado)
+2. ~~PC y despiece (escenas 0, 1 y 2, cambio A/B animado)~~
 3. Energía y arranque (escenas 3, 4 y 5)
 4. Programas y CPU (escenas 6, 7 y 8)
 5. Memoria y almacenamiento (escenas 9 y 10)
 6. Gráfica (escena 11)
 7. Calor y transistor (escenas 12, 13 y 14)
 8. Pulido: rendimiento, móvil, accesibilidad, sonido, créditos y pantalla de carga
+
+## Modelos 3D
+
+Todas las piezas están modeladas con código, sin descargar nada. Si en algún momento se quieren cambiar por modelos glTF con licencia libre, en [`public/models/README.md`](public/models/README.md) está qué buscar, dónde y cómo dejarlos para que encajen.
 
 ## Nota sobre la exactitud
 
