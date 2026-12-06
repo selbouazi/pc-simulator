@@ -1,37 +1,48 @@
 # PC Simulator · Cómo funciona un PC por dentro
 
-Una web educativa e interactiva que explica, con animaciones paso a paso, qué ocurre dentro de un ordenador. La idea es ver el camino que siguen los datos entre las piezas, en vez de solo leerlo.
+Una web de scroll cinematográfico en 3D: bajas por un PC real, desde la torre entera hasta un transistor, y ves cómo viaja la información por dentro.
 
-La primera animación es **«Qué pasa cuando abres un programa»**: desde el doble clic hasta que la ventana aparece en el monitor.
+Se pueden comparar dos PCs:
+- **PC A:** con gráfica integrada en la CPU (iGPU).
+- **PC B:** con una gráfica dedicada, que tiene su propia VRAM.
 
-## Qué incluye
+La idea es que todo sea un único objeto 3D que nunca se corta: la cámara se acerca, las piezas se abren y cada escena nace de la anterior.
 
-- **Diagrama de la placa base en SVG** con CPU (núcleos y cachés L1, L2 y L3), RAM, SSD NVMe, chipset, ranura PCIe, fuente de alimentación, puertos traseros, ratón y monitor. Cada pieza se puede pulsar para abrir un panel con una explicación corta.
-- **Seis pasos animados.** Los datos viajan por los buses:
-  1. El doble clic llega por USB al chipset y a la CPU.
-  2. El sistema operativo pide el archivo al SSD por el bus NVMe/PCIe.
-  3. Los datos se copian del SSD a la RAM.
-  4. La CPU lee las instrucciones pasando por la caché (L3 → L2 → L1) y las ejecuta.
-  5. Se dibuja la ventana.
-  6. La imagen sale por HDMI/DisplayPort al monitor.
-- **Dos configuraciones de PC** que se cambian con un selector:
-  - **PC A · iGPU:** la gráfica está dentro de la CPU y usa parte de la RAM como memoria de vídeo.
-  - **PC B · GPU dedicada:** una tarjeta en la ranura PCIe, con su propia VRAM y su propia alimentación.
+> **Estado:** fase 1 de 8 (esqueleto). Ya funcionan la línea de tiempo ligada al scroll, las 15 escenas definidas como datos, la cámara, el panel de texto y los controles. La torre es todavía un modelo provisional: los modelos detallados llegan en la fase 2.
 
-  En los pasos 5 y 6 el recorrido cambia según el PC elegido. Lo que cambia se resalta en ámbar.
-- **Capa de software** en los pasos 2 y 4. Muestra que son el sistema operativo, el kernel, el driver y el planificador quienes gestionan cada petición, no solo el hardware.
-- **Controles:** anterior, siguiente, reproducir y pausar, cambio de velocidad y una barra de progreso para saltar a cualquier paso.
-- **Accesibilidad:** se puede usar entero con teclado (atajos ← → para cambiar de paso y espacio para reproducir o pausar) y el foco siempre es visible. Los textos tienen buen contraste y la web respeta `prefers-reduced-motion`: si el sistema pide menos movimiento, el recorrido se muestra completo y sin animación.
-- **Modo claro y oscuro** y diseño adaptado a móvil (el diagrama se desliza hacia los lados).
+## Qué hay ahora mismo
+
+- **Escena 3D** con React Three Fiber:
+  - estudio oscuro con reflejos generados en local, sombras de contacto y bloom;
+  - una torre provisional con las medidas de una caja ATX media.
+- **Scroll como control principal.** El scroll de la página mueve una línea de tiempo global y cada escena ocupa un tramo:
+  - la primera parte del tramo es un plano fijo para leer;
+  - el resto es la transición de cámara hacia la escena siguiente.
+- **Barra lateral con 15 puntos** para saltar a cualquier escena.
+- **Panel de información** con título, texto (nivel simple o técnico), diferencias entre PC A y PC B y un botón «Saber más». En móvil es una tarjeta inferior que se despliega.
+- **Controles siempre visibles:** PC A/B, nivel simple/técnico, velocidad lento/normal/real, pausa, sonido y calidad automática/alta/baja.
+- **Calidad automática:** la escala de píxeles baja sola si caen los fps. En calidad baja se desactiva el postprocesado.
+- **Accesibilidad:**
+  - flechas ← → para pasar de escena;
+  - foco visible;
+  - texto sobre fondo opaco;
+  - si el sistema pide reducir el movimiento, la cámara salta de plano con un fundido en vez de volar.
+- **Sin WebGL2:** aparece un aviso claro y los textos siguen disponibles.
 
 ## Tecnologías
 
-- [React](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/)
-- [Vite](https://vite.dev/) para desarrollo y build
-- SVG + CSS para el diagrama y las animaciones, sin librerías de animación
-- [Oxlint](https://oxc.rs/) como linter, con las reglas de React y de accesibilidad (`jsx-a11y`)
+| Parte | Elección |
+| --- | --- |
+| Base | Vite + React + TypeScript |
+| 3D | three.js, React Three Fiber y drei |
+| Scroll | GSAP ScrollTrigger sobre el scroll nativo de la página |
+| Estado | Zustand |
+| Efectos | postprocessing (bloom y viñeta) |
+| Interfaz | Tailwind CSS |
+| Tipografía | Inter y JetBrains Mono (incluidas en el proyecto, sin CDN) |
+| Linter | Oxlint con reglas de React y accesibilidad |
 
-No hay backend: es una web estática.
+El scroll usa ScrollTrigger sobre el scroll real del documento, y no un scroll simulado dentro del lienzo. Así funcionan el teclado, la inercia táctil del móvil y los saltos con `scrollTo`.
 
 ## Ejecutar en local
 
@@ -46,75 +57,79 @@ npm run dev
 
 Abre la dirección que muestra la terminal (por defecto `http://localhost:5173`).
 
-Otros comandos:
-
-| Comando             | Qué hace                                        |
-| ------------------- | ----------------------------------------------- |
-| `npm run build`     | Comprueba los tipos y genera la web en `dist/`  |
-| `npm run preview`   | Sirve en local la versión generada en `dist/`   |
-| `npm run lint`      | Pasa el linter                                  |
-| `npm run typecheck` | Solo comprueba los tipos                        |
+| Comando | Qué hace |
+| --- | --- |
+| `npm run dev` | Servidor de desarrollo |
+| `npm run build` | Comprueba tipos y genera la web en `dist/` |
+| `npm run preview` | Sirve la versión generada |
+| `npm run lint` | Pasa el linter |
 
 ## Desplegar en Vercel
 
-1. Sube el repositorio a GitHub.
-2. En [Vercel](https://vercel.com/new), importa el repositorio.
-3. Vercel detecta que es un proyecto de Vite y no hace falta configurar nada. Para comprobarlo:
-   - Build command: `npm run build`
-   - Output directory: `dist`
-4. Pulsa **Deploy**. Cada push a la rama principal publica una versión nueva.
+1. Importa el repositorio en [vercel.com/new](https://vercel.com/new).
+2. Vercel detecta Vite solo. Build command: `npm run build`, carpeta de salida: `dist`.
+3. Pulsa **Deploy**. Cada push a la rama principal publica una versión nueva.
 
-También se puede desplegar desde la terminal con la CLI de Vercel:
-
-```bash
-npx vercel        # despliegue de prueba
-npx vercel --prod # despliegue a producción
-```
-
-## Estructura del proyecto
+## Estructura
 
 ```
 src/
-├── data/                  # Todo el contenido, separado de los componentes
-│   ├── parts.ts           # Textos de cada pieza
-│   ├── buses.ts           # Nombre y descripción de cada bus
-│   ├── pcConfigs.ts       # PC A y PC B: qué piezas y buses tiene cada uno
-│   └── animations/
-│       ├── index.ts       # Registro de animaciones
-│       └── openProgram.ts # Los pasos de «Qué pasa cuando abres un programa»
-├── types/                 # Tipos compartidos (piezas, buses, pasos…)
-├── lib/timeline.ts        # Cálculo del progreso de cada paso y de cada bus
-├── hooks/                 # Reproductor, tema y movimiento reducido
-├── components/
-│   ├── board/             # Diagrama SVG: placa, piezas, buses y paquete de datos
-│   ├── player/            # Controles, barra de pasos, texto y capa de software
-│   ├── panels/            # Panel con la explicación de cada pieza
-│   ├── layout/            # Cabecera, selector de PC y leyenda
-│   └── AnimationView.tsx  # Junta todo para una animación
-└── styles/global.css      # Estilos y colores de los dos temas
+├── data/
+│   ├── scenes.ts      # Las 15 escenas: textos, plano de cámara, piezas y animaciones
+│   ├── pcs.ts         # Ficha del PC A y del PC B
+│   └── visual.ts      # Código de colores de lo que viaja (datos, instrucciones, energía…)
+├── store/
+│   └── useAppStore.ts # Estado global: progreso, escena, PC, nivel, velocidad, calidad…
+├── timeline/
+│   ├── timeline.ts        # Matemática de la línea de tiempo y mezcla de planos de cámara
+│   └── scrollTimeline.ts  # Une el scroll de la página con la línea de tiempo
+├── three/
+│   ├── Experience.tsx       # Lienzo 3D, calidad automática y postprocesado
+│   ├── CameraRig.tsx        # Cámara guiada por el scroll y giro limitado al arrastrar
+│   ├── Studio.tsx           # Luces, entorno y suelo
+│   ├── PlaceholderTower.tsx # Torre provisional (se sustituye en la fase 2)
+│   └── simClock.ts          # Reloj de la simulación (pausa y velocidad)
+├── ui/                # Interfaz 2D sobre el lienzo: barra superior, escenas, panel…
+├── hooks/             # Teclado y movimiento reducido
+├── types/             # Tipos compartidos
+├── App.tsx
+└── main.tsx
 ```
 
-### Cómo se modela una animación
+### Cómo se define una escena
 
-Cada animación es un archivo de datos con una lista de pasos. Cada paso tiene una variante para cada PC (`A` y `B`) con:
+Cada escena es un objeto en `src/data/scenes.ts`:
 
-- `text` y `why`: qué ocurre y por qué.
-- `route`: los buses que recorren los datos, en orden, y el nombre de lo que viaja (`clic`, `datos`, `instrucciones`…).
-- `highlight`: las piezas que participan.
-- `diff` (opcional): lo que cambia respecto al otro PC, con las piezas y buses que se resaltan.
+```ts
+{
+  id: 'energia',
+  shortTitle: 'Energía',
+  title: 'De la pared a los componentes',
+  text: { simple: '…', tecnico: '…' },
+  more: '…',                                   // «Saber más»
+  pcDiff: { A: '…', B: '…' },                  // qué cambia entre PCs (opcional)
+  camera: { position: [32, 10, 4], target: [-2, 6, -14], fov: 40 },
+  components: ['fuente', 'placa', 'gpu'],      // piezas que se muestran
+  animations: ['pulsos-energia', 'corte-fuente'],
+  actions: [{ id: 'carga-baja', label: 'Carga baja' }], // botones de simulación (opcional)
+}
+```
 
-Opcionalmente, el paso puede tener una capa de `software` con las capas que gestionan la petición.
+Para añadir o reordenar escenas basta con tocar ese archivo. El motor calcula solo los tramos de scroll, los planos de cámara y la barra lateral.
 
-Si un paso es igual en los dos PCs, se usa el mismo objeto para ambas variantes (`both(...)`).
+Las coordenadas 3D están en centímetros. La torre está centrada en el origen, con el cristal lateral hacia +X y los puertos hacia -Z.
 
-### Añadir una animación nueva
+## Hoja de ruta
 
-1. Crea un archivo en `src/data/animations/` (por ejemplo `keyPress.ts`) con sus pasos.
-2. Si necesitas piezas o buses nuevos, añádelos a `types`, `data/parts.ts`, `data/buses.ts` y a la geometría de `components/board/geometry.ts`.
-3. Regístrala en `src/data/animations/index.ts`.
+1. ~~Esqueleto~~
+2. PC y despiece (escenas 0, 1 y 2, cambio A/B animado)
+3. Energía y arranque (escenas 3, 4 y 5)
+4. Programas y CPU (escenas 6, 7 y 8)
+5. Memoria y almacenamiento (escenas 9 y 10)
+6. Gráfica (escena 11)
+7. Calor y transistor (escenas 12, 13 y 14)
+8. Pulido: rendimiento, móvil, accesibilidad, sonido, créditos y pantalla de carga
 
-Ideas para las siguientes: «qué pasa al pulsar una tecla» y «el arranque del PC».
+## Nota sobre la exactitud
 
-## Nota
-
-Los diagramas están simplificados a propósito. Por ejemplo, en una CPU real la iGPU accede a la RAM a través del mismo controlador de memoria que los núcleos. El objetivo es que se entienda la idea general, no representar un modelo concreto de hardware.
+Los datos técnicos están contrastados. Cuando algo se simplifica para que se entienda, como el pipeline de la CPU o la física del transistor, el texto de la escena lo indica como esquema.
