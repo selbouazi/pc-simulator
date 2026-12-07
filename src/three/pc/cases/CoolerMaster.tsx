@@ -1,6 +1,6 @@
 import { paint } from '../materials'
 import { useRig } from '../rigContext'
-import { FrontPanel, IoRow, Rounded } from './chassis'
+import { FrontPanel, IoRow, Logo, Rounded } from './chassis'
 import { acrylic } from './chassisMaterials'
 import { RoundFoot } from './feet'
 import { Shell } from './Shell'
@@ -39,6 +39,8 @@ export function CoolerMasterNR200P() {
           <boxGeometry args={[w - 0.2, H - 0.2, 0.1]} />
         </mesh>
         <Rounded args={[w - 1.2, H - 1, FRONT - 0.2]} radius={0.35} position={[0, 0, 0.2 + (FRONT - 0.2) / 2]} material={body} />
+        {/* Logo discreto, en un gris apenas más claro que la chapa */}
+        <Logo text="COOLER MASTER" width={6.4} spacing={0.08} weight={700} color="#4b4f56" position={[0, 2, FRONT + 0.01]} />
         <IoRow
           position={[0, -H / 2 + 2, FRONT]}
           rotation={[Math.PI / 2, 0, 0]}
@@ -57,6 +59,7 @@ export function CoolerMasterNR200P() {
 /**
  * Cooler Master MasterBox Q300L: mini torre para micro-ATX con filtros magnéticos de agujeros hexagonales
  * delante y arriba, módulo de conexiones arriba a un lado, lateral de metacrilato con un tornillo en cada esquina.
+ * No tiene cubierta: la fuente va abajo, detrás, a la vista.
  */
 export function CoolerMasterQ300L() {
   const rig = useRig()
@@ -73,13 +76,15 @@ export function CoolerMasterQ300L() {
       inner={paint('#101113', 0.45, 0.55)}
       frontDepth={FRONT}
       top={{ side: 1.6, rear: 1.4, front: 4.4, pattern: 'hexagonos', filterFrame: paint('#0b0c0e', 0.1, 0.6) }}
-      shroud={{ frontCut: 14 }}
+      shroud={{ frontCut: 0 }}
+      rearPsu
       glass={acrylic}
       glassScrews="esquinas"
       Foot={RoundFoot}
     >
       <group position={[0, Y0 + H / 2, ZF]}>
         <FrontPanel size={[w, H]} depth={FRONT} margin={{ side: 1.8, top: 2.4, bottom: 3 }} pattern="hexagonos" color={look.frontColor} frame={paint(look.frontColor, 0.2, 0.6)} />
+        <Logo text="COOLER MASTER" width={6} spacing={0.08} weight={700} color="#d4d4d8" position={[0, -H / 2 + 1.5, FRONT + 0.02]} />
       </group>
       {/* Módulo de conexiones (se puede mover a otras posiciones; de serie va arriba, al lado del cristal) */}
       <IoRow

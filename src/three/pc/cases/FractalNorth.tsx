@@ -1,6 +1,6 @@
 import { mat, paint } from '../materials'
 import { useRig } from '../rigContext'
-import { Button, Jack, Perforated, Plate, Rounded, UsbA, UsbC } from './chassis'
+import { Button, CableHooks, DriveCage, Jack, Perforated, Plate, Rounded, UsbA, UsbC } from './chassis'
 import { darkGlass, woodMaterial } from './chassisMaterials'
 import { Shell } from './Shell'
 
@@ -26,6 +26,8 @@ function FootNorth({ x, z, height }: { x: number; z: number; height: number }) {
  * Fractal North: cuerpo gris carbón, frontal con listones verticales de nogal macizo sobre una malla,
  * techo de malla con filtro que se saca tirando de una lengüeta de piel sintética, conexiones arriba
  * (botón de latón, tira de luz, 2 × USB-A, USB-C y jacks de auriculares y micrófono), cristal oscuro, patas de latón y dos Aspect 14 de serie delante.
+ * Por dentro, gris oscuro: cubierta de acero con rejilla sobre la fuente, pasacables pequeños a lo largo del canto
+ * de abajo de la placa (sin gomas), ganchos grandes para los cables y dos bandejas de disco delante, bajo la cubierta.
  */
 export function FractalNorth() {
   const rig = useRig()
@@ -54,8 +56,7 @@ export function FractalNorth() {
       inner={inner}
       frontDepth={FRONT}
       top={{ side: 1.4, rear: 1.2, front: 5.4, pattern: 'hexagonos' }}
-      rubberGrommets
-      shroud={{ frontCut: 11, vent: 'redondos' }}
+      shroud={{ frontCut: 14, vent: 'redondos', frontWall: 'abierta', cutouts: [0.22, 0.42, 0.62].map((at) => ({ x: 2.6, at, w: 2.6, l: 3.4 })) }}
       glass={darkGlass}
       Foot={FootNorth}
     >
@@ -106,6 +107,8 @@ export function FractalNorth() {
         <Jack position={[3.8, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]} ring="#c9a35a" />
       </group>
 
+      <DriveCage position={[1, Y0 + 0.1, ZF - 10]} trays={2} material={inner} />
+      <CableHooks from={[0, (rig.shroudY ?? 10) + 4, -d / 2 + 5]} to={[0, h - 5, -d / 2 + 5]} count={5} x={rig.boardX - 0.6} />
       {/* Lengüeta de piel sintética para sacar el filtro del techo */}
       <Rounded args={[3.2, 0.12, 2.4]} radius={0.05} position={[0, h + 0.07, -d / 2 + 0.5]} material={paint('#5a3a22', 0, 0.75)} />
       <mesh position={[0, h + 0.14, -d / 2 + 0.2]} material={brass}>

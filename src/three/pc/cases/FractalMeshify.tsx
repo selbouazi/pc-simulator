@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { BufferAttribute, BufferGeometry } from 'three'
 import { paint } from '../materials'
 import { useRig } from '../rigContext'
-import { IoRow, LightStrip, Plate, Rounded } from './chassis'
+import { DriveCage, IoRow, LightStrip, Logo, Plate, Rounded } from './chassis'
 import { perforatedMaterial } from './chassisMaterials'
 import { LongFoot } from './feet'
 import { Shell } from './Shell'
@@ -37,7 +37,9 @@ function facetGeometry(w: number, h: number, depth: number) {
  * Fractal Meshify 2 Compact: frontal de malla facetada en diagonal dentro de un marco negro biselado,
  * conexiones arriba delante (encendido con su tira de luz blanca, USB-C, 2 × USB-A y jacks), techo con filtro de malla fina,
  * cristal tintado sujeto sin tornillos, ventilación en la cubierta de la fuente y tres Dynamic X2 de serie
- * (dos de 140 mm delante y uno de 120 mm detrás). Ni una luz RGB.
+ * (dos de 140 mm delante y uno de 120 mm detrás). Ni una luz RGB. El logo de Fractal, abajo a la izquierda
+ * del frontal, hace de asa para abrirlo. Por dentro: pasacables con goma, cubierta con dos tapas de plástico
+ * delante (se quitan para meter un radiador grueso) y la jaula de dos discos debajo.
  */
 export function FractalMeshify() {
   const rig = useRig()
@@ -60,7 +62,7 @@ export function FractalMeshify() {
       frontDepth={FRONT}
       top={{ side: 1.6, rear: 1.5, front: 5, pattern: 'fina', filterFrame: paint('#0b0c0e', 0.1, 0.6) }}
       rubberGrommets
-      shroud={{ frontCut: 12, vent: 'redondos', sideVent: true }}
+      shroud={{ frontCut: 12, vent: 'redondos', sideVent: true, frontWall: 'liso', cutouts: [{ x: 3.2, at: 0.2, w: 4, l: 2.4, rubber: true }] }}
       Foot={LongFoot}
     >
       <group position={[0, Y0 + H / 2, ZF]}>
@@ -72,6 +74,7 @@ export function FractalMeshify() {
         <Rounded args={[w, 1.4, FRONT]} radius={0.25} position={[0, H / 2 - 0.7, FRONT / 2]} material={frame} />
         <Rounded args={[w, 2, FRONT]} radius={0.25} position={[0, -H / 2 + 1, FRONT / 2]} material={frame} />
         <mesh geometry={facets} material={meshMaterial} position={[0, 0.3, 0.45]} />
+        <Logo text="FRACTAL" width={3} spacing={0.16} weight={700} color="#e5e7eb" position={[-w / 2 + 2.6, -H / 2 + 1, FRONT + 0.02]} />
         {/* Filtro de nailon detrás de la malla */}
         <mesh position={[0, 0.3, 0.2]} material={perforatedMaterial('fina', meshW, meshH, '#07080a', 0.1)}>
           <planeGeometry args={[meshW, meshH]} />
@@ -90,6 +93,11 @@ export function FractalMeshify() {
           { kind: 'jack', x: 5.2 },
         ]}
       />
+      {/* Dos tapas de plástico en la parte delantera de la cubierta */}
+      {[0, 1].map((i) => (
+        <Rounded key={i} args={[w * 0.4, 0.25, 7]} radius={0.1} position={[i ? w * 0.22 : -w * 0.2, (rig.shroudY ?? 10) + 0.18, ZF - 12 - 4]} material={paint('#0b0c0d', 0.1, 0.65)} />
+      ))}
+      <DriveCage position={[1, Y0 + 0.1, ZF - 9]} trays={2} material={paint('#101113', 0.45, 0.55)} />
       {/* La única luz de la caja: una tira blanca fina junto al encendido */}
       <LightStrip size={[2.4, 0.05, 0.12]} color="#ffffff" position={[-6.4, h + 0.05, ZF - 1.2]} />
     </Shell>
