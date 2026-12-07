@@ -66,29 +66,33 @@ export interface CaseLook {
   cableCover?: boolean
   /** Lateral con malla en la cubierta de la fuente. */
   shroudVents?: boolean
+  /** Hueco entre el techo y el canto de arriba de la placa (cm): cada caja la atornilla a su altura. */
+  topGap: number
+  /** Si tapa la fuente con una cubierta y cuánto aire deja encima de ella. */
+  shroud: false | { gap: number }
 }
 
 export const caseLooks: Record<string, CaseLook> = {
   // NR200P: caja pequeña tipo «sándwich», laterales de chapa con ranuras.
-  'case-01': { body: '#1a1c1f', front: 'perforado', frontColor: '#1a1c1f', side: 'chapa-ventilada', feet: 'tiras' },
+  'case-01': { body: '#1a1c1f', front: 'perforado', frontColor: '#1a1c1f', side: 'chapa-ventilada', feet: 'tiras', topGap: 2, shroud: false },
   // Q300L: frontal de chapa con filtro magnético de agujeros hexagonales.
-  'case-02': { body: '#141517', front: 'perforado', frontColor: '#1c1d20', side: 'cristal', feet: 'tiras' },
+  'case-02': { body: '#141517', front: 'perforado', frontColor: '#1c1d20', side: 'cristal', feet: 'tiras', topGap: 2.6, shroud: false },
   // Meshify 2 Compact: malla facetada en diagonal, la seña de Fractal.
-  'case-03': { body: '#121315', front: 'malla-facetada', frontColor: '#202226', side: 'cristal', feet: 'tiras', shroudVents: true },
+  'case-03': { body: '#121315', front: 'malla-facetada', frontColor: '#202226', side: 'cristal', feet: 'tiras', shroudVents: true, topGap: 3, shroud: { gap: 1 } },
   // North: listones de nogal sobre malla y patas metálicas.
-  'case-04': { body: '#262626', front: 'listones-madera', frontColor: '#5c3a22', side: 'cristal', feet: 'patas' },
+  'case-04': { body: '#262626', front: 'listones-madera', frontColor: '#5c3a22', side: 'cristal', feet: 'patas', topGap: 3.5, shroud: { gap: 1.4 } },
   // 4000D Airflow: malla de triángulos con un marco liso.
-  'case-05': { body: '#151618', front: 'malla-triangular', frontColor: '#1d1f22', side: 'cristal', feet: 'tiras', cableCover: true },
+  'case-05': { body: '#151618', front: 'malla-triangular', frontColor: '#1d1f22', side: 'cristal', feet: 'tiras', cableCover: true, topGap: 4, shroud: { gap: 1.2 } },
   // H5 Flow: frontal perforado con ventilación en la cubierta de la fuente.
-  'case-06': { body: '#111214', front: 'perforado', frontColor: '#151618', side: 'cristal', feet: 'tiras', shroudVents: true },
+  'case-06': { body: '#111214', front: 'perforado', frontColor: '#151618', side: 'cristal', feet: 'tiras', shroudVents: true, topGap: 1.2, shroud: { gap: 1.6 } },
   // Lancool 216: dos ventiladores de 160 mm con aro ARGB tras un frontal perforado.
-  'case-07': { body: '#131416', front: 'perforado', frontColor: '#18191c', side: 'cristal', feet: 'tiras', cableCover: true, light: { color: '#c084fc', where: 'abajo' } },
+  'case-07': { body: '#131416', front: 'perforado', frontColor: '#18191c', side: 'cristal', feet: 'tiras', cableCover: true, light: { color: '#c084fc', where: 'abajo' }, topGap: 6, shroud: { gap: 1.4 } },
   // Eclipse G360A: malla fina con cuatro ventiladores ARGB detrás.
-  'case-08': { body: '#141517', front: 'malla-fina', frontColor: '#202226', side: 'cristal', feet: 'tiras', light: { color: '#60a5fa', where: 'canto' } },
+  'case-08': { body: '#141517', front: 'malla-fina', frontColor: '#202226', side: 'cristal', feet: 'tiras', light: { color: '#60a5fa', where: 'canto' }, topGap: 3, shroud: { gap: 0.6 } },
   // Pure Base 500DX: malla con una tira de luz vertical en el centro.
-  'case-09': { body: '#151618', front: 'malla-fina', frontColor: '#1e2023', side: 'cristal', feet: 'tiras', light: { color: '#f0f4ff', where: 'centro' } },
+  'case-09': { body: '#151618', front: 'malla-fina', frontColor: '#1e2023', side: 'cristal', feet: 'tiras', light: { color: '#f0f4ff', where: 'centro' }, topGap: 4.5, shroud: { gap: 1.4 } },
   // 7000D Airflow: torre completa, malla triangular grande y cubierta de cables.
-  'case-10': { body: '#121315', front: 'malla-triangular', frontColor: '#1b1d20', side: 'cristal', feet: 'tiras', cableCover: true },
+  'case-10': { body: '#121315', front: 'malla-triangular', frontColor: '#1b1d20', side: 'cristal', feet: 'tiras', cableCover: true, topGap: 7.5, shroud: { gap: 3 } },
 }
 
 // ---------------------------------------------------------------- gráficas

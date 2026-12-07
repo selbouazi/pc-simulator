@@ -210,7 +210,7 @@ function psuBox(psu: Psu, w: number, h: number, d: number, compact: boolean): Bo
   return { x0, x1: x0 + W, y0: 0.9, y1: 0.9 + H, z0, z1: z0 + D }
 }
 
-function placeFans(build: Build, w: number, h: number, d: number, boardX: number): FanPlacement[] {
+function placeFans(build: Build, w: number, h: number, d: number, boardX: number, boardTop: number): FanPlacement[] {
   const used: Partial<Record<FanPosition, number>> = {}
   const groups = new Map<FanPosition, number>()
   for (const mount of build.fans) groups.set(mount.position, (groups.get(mount.position) ?? 0) + 1)
@@ -235,7 +235,8 @@ function placeFans(build: Build, w: number, h: number, d: number, boardX: number
         break
       }
       case 'trasera':
-        position = [boardX + 8.7, h - 4 - s / 2 - i * pitch, -d / 2 + 1.5]
+        // Junto al panel trasero de la placa: su canto de arriba casi a la altura del de la placa.
+        position = [boardX + 8.7, Math.min(h - 1.6, boardTop + 1) - s / 2 - i * pitch, -d / 2 + 1.5]
         break
       case 'techo':
         position = [2, h - 0.3 - depth / 2, -d / 2 + 3 + s / 2 + i * pitch]
@@ -276,10 +277,11 @@ export function computeRig(build: Build): Rig {
   const h = pcCase.dimensions.height / 10
   const d = pcCase.dimensions.depth / 10
   const compact = h < 35
+  const caseLook = caseLooks[pcCase.id] ?? caseLooks['case-05']
 
-  // La placa se atornilla arriba y atrás, a 1 cm de la bandeja.
+  // La placa se atornilla atrás, a 1 cm de la bandeja, y a la altura que marca cada caja.
   const boardX = -w / 2 + 1
-  const offset: Vec3 = [0, h - 2 - BOARD_TOP, -d / 2 + 1.5 - BOARD_REAR]
+  const offset: Vec3 = [0, h - caseLook.topGap - BOARD_TOP, -d / 2 + 1.5 - BOARD_REAR]
   const bp = reuse(`bp|${boardX}|${offset[1]}|${offset[2]}`, () => (u: number, v: number, hh = 0): Vec3 => [boardX + hh, v + offset[1], u + offset[2]])
   const layout = reuse(`placa|${board.size}|${board.ramSlots}|${board.m2Slots}`, () => boardLayout(board))
 
@@ -290,7 +292,7 @@ export function computeRig(build: Build): Rig {
   const ramTop = RAM_BOTTOM + ramHeight
 
   const psuShape = psuBox(psu, w, h, d, compact)
-  const shroudY = compact ? null : psuShape.y1 + 1
+  const shroudY = compact || !caseLook.shroud ? null : psuShape.y1 + caseLook.shroud.gap
 
   // SSD: los NVMe ocupan los M.2 en orden; los SATA van sobre la cubierta de la fuente (o en el suelo).
   const nvme = ssds.filter((ssd) => ssd.form === 'M.2')
@@ -361,7 +363,7 @@ export function computeRig(build: Build): Rig {
   }
   if (shroudY !== null) grommets.push([-w / 2 + 4.5, 4.5])
 
-  const fans = placeFans(build, w, h, d, boardX)
+  const fans = placeFans(build, w, h, d, boardX, bp(0, layout.v1)[1])
   const firstFan = fans.find((fan) => fan.slot === 'trasera') ?? fans[0]
   const ssdAnchor = ssdLayout.m2.length
     ? bp(layout.m2[0].u0 + 4, layout.m2[0].v + 0.8, 0.7)
@@ -385,7 +387,7 @@ export function computeRig(build: Build): Rig {
 
   return {
     looks: {
-      pcCase: caseLooks[pcCase.id] ?? caseLooks['case-05'],
+      pcCase: caseLook,
       gpu: gpu ? (gpuLooks[gpu.id] ?? gpuLooks['gpu-06']) : null,
       board: boardLooks[board.id] ?? boardLooks['mb-09'],
       cooler: coolerLooks[cooler.id] ?? coolerLooks['cool-04'],
