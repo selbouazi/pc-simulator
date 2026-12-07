@@ -55,7 +55,7 @@ export const caseLooks: Record<string, CaseLook> = {
   // Meshify 2 Compact: malla facetada en diagonal, la seña de Fractal.
   'case-03': { body: '#121315', front: 'malla-facetada', frontColor: '#202226', side: 'cristal', feet: 'tiras', shroudVents: true },
   // North: listones de nogal sobre malla y patas metálicas.
-  'case-04': { body: '#262626', front: 'listones-madera', frontColor: '#6b4428', side: 'cristal', feet: 'patas' },
+  'case-04': { body: '#262626', front: 'listones-madera', frontColor: '#5c3a22', side: 'cristal', feet: 'patas' },
   // 4000D Airflow: malla de triángulos con un marco liso.
   'case-05': { body: '#151618', front: 'malla-triangular', frontColor: '#1d1f22', side: 'cristal', feet: 'tiras', cableCover: true },
   // H5 Flow: frontal perforado con ventilación en la cubierta de la fuente.

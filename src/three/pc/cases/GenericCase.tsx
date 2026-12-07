@@ -2,14 +2,14 @@ import { useFrame } from '@react-three/fiber'
 import { easing } from 'maath'
 import { useMemo, useRef } from 'react'
 import { BufferAttribute, BufferGeometry, DoubleSide, MeshStandardMaterial, type Group, type Texture } from 'three'
-import { useReducedMotion } from '../../hooks/useReducedMotion'
-import { useAppStore } from '../../store/useAppStore'
-import { simClock } from '../simClock'
-import { glassState, phaseAt } from './choreography'
-import type { CaseLook } from './looks'
-import { glassMaterial, ledMaterial, mat, paint } from './materials'
-import { useRig } from './rigContext'
-import { createMeshAlpha, createSlotAlpha, createTriangleAlpha, createWoodTexture } from './textures'
+import { useReducedMotion } from '../../../hooks/useReducedMotion'
+import { useAppStore } from '../../../store/useAppStore'
+import { simClock } from '../../simClock'
+import { glassState, phaseAt } from '../choreography'
+import type { CaseLook } from '../looks'
+import { glassMaterial, ledMaterial, mat, paint } from '../materials'
+import { useRig } from '../rigContext'
+import { createMeshAlpha, createSlotAlpha, createTriangleAlpha, createWoodTexture } from '../textures'
 
 const powerLed = ledMaterial('#ffffff', 3)
 const ventPanel = new MeshStandardMaterial({ color: '#1a1c1f', metalness: 0.55, roughness: 0.45, alphaMap: createSlotAlpha(46), alphaTest: 0.5, transparent: true, side: DoubleSide })
@@ -90,8 +90,11 @@ function FrontFill({ look, w, h }: { look: CaseLook; w: number; h: number }) {
   )
 }
 
-/** Chasis de la caja elegida (medidas reales): chapa, frontal, techo con rejilla, cristal templado y cubierta de la fuente. */
-export function Case() {
+/**
+ * Caja genérica para los modelos que aún no tienen modelo propio: medidas reales y el frontal,
+ * el lateral y las luces de su ficha visual.
+ */
+export function GenericCase() {
   const rig = useRig()
   const CASE = rig.case
   const SHROUD_Y = rig.shroudY
