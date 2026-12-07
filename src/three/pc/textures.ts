@@ -325,3 +325,67 @@ export function createWoodTexture(base: string) {
   }
   return toTexture(canvas)
 }
+
+/** Panal de agujeros hexagonales (techo y filtros). Se usa como alphaMap. */
+export function createHexAlpha(cells = 22) {
+  const size = 512
+  const { canvas, ctx } = canvas2d(size, size)
+  ctx.fillStyle = '#fff'
+  ctx.fillRect(0, 0, size, size)
+  ctx.fillStyle = '#000'
+  const step = size / cells
+  const r = step * 0.48
+  for (let row = -1; row <= cells + 1; row++) {
+    for (let col = -1; col <= cells + 1; col++) {
+      const cx = col * step + (row % 2 ? step / 2 : 0)
+      const cy = row * step * 0.866
+      ctx.beginPath()
+      for (let k = 0; k < 6; k++) {
+        const a = Math.PI / 6 + (k * Math.PI) / 3
+        const x = cx + Math.cos(a) * r * 0.86
+        const y = cy + Math.sin(a) * r * 0.86
+        if (k === 0) ctx.moveTo(x, y)
+        else ctx.lineTo(x, y)
+      }
+      ctx.closePath()
+      ctx.fill()
+    }
+  }
+  return repeating(canvas)
+}
+
+/**
+ * Rejilla del hueco de un ventilador en la chapa: agujeros redondos dentro de un círculo
+ * y chapa lisa alrededor, con los cuatro agujeros de los tornillos. Se usa como alphaMap (no se repite).
+ */
+export function createFanGrillAlpha() {
+  const size = 512
+  const { canvas, ctx } = canvas2d(size, size)
+  ctx.fillStyle = '#fff'
+  ctx.fillRect(0, 0, size, size)
+  ctx.fillStyle = '#000'
+  const c = size / 2
+  const R = size * 0.46
+  const step = size / 26
+  for (let y = -R; y <= R; y += step * 0.866) {
+    const row = Math.round(y / (step * 0.866))
+    for (let x = -R; x <= R; x += step) {
+      const px = x + (row % 2 ? step / 2 : 0)
+      if (px * px + y * y > R * R) continue
+      ctx.beginPath()
+      ctx.arc(c + px, c + y, step * 0.34, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  }
+  for (const [sx, sy] of [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, 1],
+  ]) {
+    ctx.beginPath()
+    ctx.arc(c + sx * size * 0.437, c + sy * size * 0.437, size * 0.018, 0, Math.PI * 2)
+    ctx.fill()
+  }
+  return toTexture(canvas, false)
+}

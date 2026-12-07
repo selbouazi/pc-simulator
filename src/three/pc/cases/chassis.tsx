@@ -1,0 +1,217 @@
+import { RoundedBox } from '@react-three/drei'
+import { useMemo, type ReactNode } from 'react'
+import { DoubleSide, ExtrudeGeometry, MeshStandardMaterial, Path, Shape, type Material } from 'three'
+import type { Vec3 } from '../../../types'
+import { mat, paint } from '../materials'
+import { createFanGrillAlpha } from '../textures'
+import { perforatedMaterial, type Pattern } from './chassisMaterials'
+
+/**
+ * Piezas de chapa, plástico y conectores con las que se modela cada caja a mano:
+ * paneles con perforaciones, tornillos de mano, puertos USB, botones, ranuras de expansión…
+ * Medidas en centímetros, como el resto de la escena.
+ */
+
+export type HoleSpec = { x: number; y: number; w: number; h: number; r?: number } | { x: number; y: number; radius: number }
+
+function roundedRect(target: Shape | Path, x: number, y: number, w: number, h: number, r: number) {
+  const rr = Math.min(r, w / 2, h / 2)
+  target.moveTo(x - w / 2 + rr, y - h / 2)
+  target.lineTo(x + w / 2 - rr, y - h / 2)
+  target.quadraticCurveTo(x + w / 2, y - h / 2, x + w / 2, y - h / 2 + rr)
+  target.lineTo(x + w / 2, y + h / 2 - rr)
+  target.quadraticCurveTo(x + w / 2, y + h / 2, x + w / 2 - rr, y + h / 2)
+  target.lineTo(x - w / 2 + rr, y + h / 2)
+  target.quadraticCurveTo(x - w / 2, y + h / 2, x - w / 2, y + h / 2 - rr)
+  target.lineTo(x - w / 2, y - h / 2 + rr)
+  target.quadraticCurveTo(x - w / 2, y - h / 2, x - w / 2 + rr, y - h / 2)
+}
+
+/**
+ * Chapa recortada: un rectángulo de w × h con huecos rectangulares o redondos (pasacables, hueco del ventilador,
+ * del panel trasero, de la fuente…). Está en el plano XY, centrada, con el grosor hacia ±Z.
+ */
+export function Plate({ size, holes = [], thickness = 0.1, corner = 0.2, material, position, rotation }: { size: [number, number]; holes?: HoleSpec[]; thickness?: number; corner?: number; material: Material; position?: Vec3; rotation?: Vec3 }) {
+  const key = JSON.stringify([size, holes, thickness, corner])
+  const geometry = useMemo(() => {
+    // La clave resume todas las medidas: solo se rehace la geometría si cambian.
+    const [[w, h], list, depth, round] = JSON.parse(key) as [[number, number], HoleSpec[], number, number]
+    const shape = new Shape()
+    roundedRect(shape, 0, 0, w, h, round)
+    for (const hole of list) {
+      const path = new Path()
+      if ('radius' in hole) path.absarc(hole.x, hole.y, hole.radius, 0, Math.PI * 2, true)
+      else roundedRect(path, hole.x, hole.y, hole.w, hole.h, hole.r ?? 0.3)
+      shape.holes.push(path)
+    }
+    const g = new ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 24 })
+    g.translate(0, 0, -depth / 2)
+    return g
+  }, [key])
+  return <mesh geometry={geometry} material={material} position={position} rotation={rotation} castShadow receiveShadow />
+}
+
+/** Plancha perforada (plano de w × h, mirando a +Z antes de girarla). */
+export function Perforated({ size, kind, color, position, rotation, metalness }: { size: [number, number]; kind: Pattern; color: string; position?: Vec3; rotation?: Vec3; metalness?: number }) {
+  return (
+    <mesh position={position} rotation={rotation} material={perforatedMaterial(kind, size[0], size[1], color, metalness)} receiveShadow>
+      <planeGeometry args={size} />
+    </mesh>
+  )
+}
+
+/** Caja con las aristas redondeadas (paneles, patas, botones, marcos). */
+export function Rounded({ args, radius = 0.3, position, rotation, material, cast = true }: { args: Vec3; radius?: number; position?: Vec3; rotation?: Vec3; material: Material; cast?: boolean }) {
+  const r = Math.min(radius, Math.min(...args) / 2 - 0.001)
+  return <RoundedBox args={args} radius={Math.max(r, 0.001)} smoothness={3} position={position} rotation={rotation} material={material} castShadow={cast} receiveShadow />
+}
+
+/** Tornillo de mano moleteado, con su eje. Por defecto sale hacia +Z; en la pared trasera se gira hacia -Z. */
+export function ThumbScrew({ position, rotation = [Math.PI / 2, 0, 0], color = '#1b1c1f' }: { position: Vec3; rotation?: Vec3; color?: string }) {
+  return (
+    <group position={position} rotation={rotation}>
+      <mesh position-y={0.32} material={paint(color, 0.7, 0.35)} castShadow>
+        <cylinderGeometry args={[0.42, 0.42, 0.42, 18]} />
+      </mesh>
+      <mesh position-y={0.55} material={paint(color, 0.7, 0.3)}>
+        <cylinderGeometry args={[0.36, 0.42, 0.06, 18]} />
+      </mesh>
+      <mesh position-y={0.06} material={mat.nickel}>
+        <cylinderGeometry args={[0.16, 0.16, 0.12, 10]} />
+      </mesh>
+    </group>
+  )
+}
+
+/** Tornillo pequeño de cabeza redonda. Mira a +Z por defecto. */
+export function PanScrew({ position, rotation = [Math.PI / 2, 0, 0] }: { position: Vec3; rotation?: Vec3 }) {
+  return (
+    <mesh position={position} rotation={rotation} material={mat.nickel}>
+      <cylinderGeometry args={[0.24, 0.27, 0.1, 14]} />
+    </mesh>
+  )
+}
+
+/** Agujero oscuro en la chapa (pasacables, huecos): una lámina negra con las esquinas redondeadas. */
+export function Hole({ size, position, rotation, rubber = false }: { size: [number, number]; position: Vec3; rotation?: Vec3; rubber?: boolean }) {
+  return (
+    <group position={position} rotation={rotation}>
+      <Rounded args={[size[0], size[1], 0.04]} radius={Math.min(size[0], size[1]) * 0.35} material={paint('#030304', 0, 1)} cast={false} />
+      {rubber && <Rounded args={[size[0] + 0.25, size[1] + 0.25, 0.03]} radius={Math.min(size[0], size[1]) * 0.4} position={[0, 0, -0.02]} material={mat.rubber} cast={false} />}
+    </group>
+  )
+}
+
+// ------------------------------------------------------------------ panel de conexiones
+
+/** Puerto USB-A: marco metálico con la lengüeta de plástico dentro. Mira a +Z. */
+export function UsbA({ position, rotation, tongue = '#1e3a8a' }: { position: Vec3; rotation?: Vec3; tongue?: string }) {
+  return (
+    <group position={position} rotation={rotation}>
+      <mesh material={mat.nickel}>
+        <boxGeometry args={[1.3, 0.5, 0.06]} />
+      </mesh>
+      <mesh position-z={0.01} material={paint('#050506', 0, 1)}>
+        <planeGeometry args={[1.2, 0.42]} />
+      </mesh>
+      <mesh position={[0, 0.08, 0.02]} material={paint(tongue, 0.1, 0.5)}>
+        <planeGeometry args={[1.05, 0.14]} />
+      </mesh>
+    </group>
+  )
+}
+
+/** Puerto USB-C (óvalo). Mira a +Z. */
+export function UsbC({ position, rotation }: { position: Vec3; rotation?: Vec3 }) {
+  return (
+    <group position={position} rotation={rotation}>
+      <Rounded args={[0.9, 0.32, 0.06]} radius={0.15} material={mat.nickel} cast={false} />
+      <Rounded args={[0.78, 0.2, 0.06]} radius={0.09} position={[0, 0, 0.012]} material={paint('#050506', 0, 1)} cast={false} />
+    </group>
+  )
+}
+
+/** Jack de audio de 3,5 mm. Mira a +Z. */
+export function Jack({ position, rotation, ring = '#27272a' }: { position: Vec3; rotation?: Vec3; ring?: string }) {
+  return (
+    <group position={position} rotation={rotation}>
+      <mesh rotation-x={Math.PI / 2} material={paint(ring, 0.6, 0.4)}>
+        <cylinderGeometry args={[0.3, 0.3, 0.06, 20]} />
+      </mesh>
+      <mesh position-z={0.035} material={paint('#050506', 0, 1)}>
+        <circleGeometry args={[0.17, 20]} />
+      </mesh>
+    </group>
+  )
+}
+
+/** Botón redondo (encendido o reset), opcionalmente con aro de luz. Mira a +Z. */
+export function Button({ position, rotation, radius, color, led }: { position: Vec3; rotation?: Vec3; radius: number; color: string; led?: string }) {
+  return (
+    <group position={position} rotation={rotation}>
+      <mesh rotation-x={Math.PI / 2} position-z={0.06} material={paint(color, 0.85, 0.28)} castShadow>
+        <cylinderGeometry args={[radius, radius, 0.14, 40]} />
+      </mesh>
+      {led && (
+        <mesh position-z={0.02} material={paint(led, 0, 0, 2.4)}>
+          <ringGeometry args={[radius + 0.02, radius + 0.12, 40]} />
+        </mesh>
+      )}
+    </group>
+  )
+}
+
+// ------------------------------------------------------------------ trasera
+
+/**
+ * Ranuras de expansión en la pared trasera: marco, tapas con rendijas, sus tornillos de mano
+ * y, si las hay, ranuras verticales al lado (para montar la gráfica en vertical).
+ */
+export function ExpansionSlots({ x, yTop, z, count, vertical = 0, body }: { x: number; yTop: number; z: number; count: number; vertical?: number; body: Material }) {
+  const pitch = 2.03
+  const covers = Array.from({ length: count }, (_, i) => yTop - i * pitch)
+  return (
+    <group>
+      {/* Marco de chapa alrededor de las ranuras */}
+      <mesh position={[x, yTop - ((count - 1) * pitch) / 2, z - 0.03]} material={body}>
+        <boxGeometry args={[13.4, count * pitch + 1.4, 0.06]} />
+      </mesh>
+      {covers.map((y) => (
+        <group key={y}>
+          <mesh position={[x - 0.4, y, z - 0.08]} material={mat.brushed}>
+            <boxGeometry args={[11, 1.6, 0.05]} />
+          </mesh>
+          <Perforated size={[8.4, 0.9]} kind="ranuras" color="#24282e" position={[x - 0.9, y, z - 0.11]} rotation={[0, Math.PI, 0]} />
+          <ThumbScrew position={[x + 5.7, y, z - 0.08]} rotation={[-Math.PI / 2, 0, 0]} />
+        </group>
+      ))}
+      {Array.from({ length: vertical }, (_, i) => (
+        <group key={i} position={[x + 8.6 + i * 2.03, yTop - ((count - 1) * pitch) / 2, z - 0.08]}>
+          <mesh material={mat.brushed}>
+            <boxGeometry args={[1.6, count * pitch - 1, 0.05]} />
+          </mesh>
+          <Perforated size={[0.9, count * pitch - 3]} kind="ranuras" color="#24282e" position={[0, 0, -0.03]} rotation={[0, Math.PI, 0]} />
+        </group>
+      ))}
+    </group>
+  )
+}
+
+/** Hueco de un ventilador en la chapa: rejilla de agujeros redondos dentro de un círculo. Mira a +Z. */
+export function FanGrill({ size, position, rotation, color }: { size: number; position: Vec3; rotation?: Vec3; color: string }) {
+  const material = useMemo(() => new MeshStandardMaterial({ color, metalness: 0.6, roughness: 0.45, alphaMap: createFanGrillAlpha(), alphaTest: 0.5, side: DoubleSide }), [color])
+  return (
+    <mesh position={position} rotation={rotation} material={material}>
+      <planeGeometry args={[size, size]} />
+    </mesh>
+  )
+}
+
+/** Grupo que se coloca en una esquina de la caja; solo ayuda a leer el JSX de cada modelo. */
+export function At({ position, rotation, children }: { position: Vec3; rotation?: Vec3; children: ReactNode }) {
+  return (
+    <group position={position} rotation={rotation}>
+      {children}
+    </group>
+  )
+}
