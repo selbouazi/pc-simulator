@@ -168,7 +168,7 @@ export const scenes: SceneDef[] = [
       tecnico: 'Un SSD NVMe usa memoria flash NAND apilada en cientos de capas. Por PCIe 4.0 x4 alcanza unos 7 GB/s en lectura secuencial; un disco duro mecánico ronda los 200 MB/s.',
     },
     more: 'El controlador del SSD reparte los datos entre varios chips NAND a la vez, como varias cajas registradoras abiertas en paralelo.',
-    camera: { position: [-1, 31.5, -11], target: [-9.3, 28.5, -15.6], fov: 34 },
+    camera: { position: [18, 27.4, -3], target: [-9.6, 27, -15.4], fov: 28 },
     components: ['ssd'],
     animations: ['controlador-reparte', 'celdas-flash', 'comparar-hdd'],
   },
