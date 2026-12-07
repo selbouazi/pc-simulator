@@ -1,14 +1,14 @@
 import { useMemo } from 'react'
-import { ExtrudeGeometry, MeshStandardMaterial, Path, Shape } from 'three'
+import { ExtrudeGeometry, Path, Shape } from 'three'
 import type { Vec3 } from '../../types'
+import { Logo } from './cases/chassis'
 import { ON_GPU } from './dims'
 import type { GpuLook } from './looks'
 import { mat, paint } from './materials'
-import { Fan } from './primitives'
+import { Fan, OnBoard } from './primitives'
 import type { GpuShape, Rig } from './rig'
 import { useRig } from './rigContext'
 import { Scatter, type ScatterItem } from './Scatter'
-import { createLabel } from './textures'
 
 /** Placa de plástico o metal con un agujero por ventilador (en el plano local XY). */
 function plateGeometry(length: number, height: number, holes: { x: number; r: number }[], corner: number) {
@@ -39,27 +39,27 @@ interface Parts {
   look: GpuLook
 }
 
-/** Si un color es claro (para escribir encima en oscuro). */
-const isLight = (hex: string) => {
-  const n = parseInt(hex.slice(1), 16)
-  return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 150
-}
-
-/** Pegatina o grabado del canto que se ve a través del cristal. */
-function useEdgeLabel(look: GpuLook, subtitle: string) {
-  return useMemo(
-    () =>
-      new MeshStandardMaterial({
-        map: createLabel([look.brand, subtitle], { bg: look.shroud, fg: isLight(look.shroud) ? '#1b1d20' : '#e8ebee', accent: look.accent, width: 768, height: 128 }),
-        roughness: 0.5,
-        metalness: look.style === 'founders' || look.style === 'amd-referencia' ? 0.6 : 0.1,
-      }),
-    [look, subtitle],
+/** Rótulos del canto que se ve a través del cristal, con la letra de cada marca. */
+function EdgeBadges({ rig, g, look, at }: Parts & { at: number[] }) {
+  const length = g.u1 - g.u0
+  const thick = g.pcbV - g.shroudV
+  const tall = Math.min(1.1, thick * 0.26)
+  return (
+    <group>
+      {look.edge.map((badge, i) => {
+        const width = Math.min(length * 0.3, [...badge.text].length * 0.62 * tall * (1 + (badge.spacing ?? 0)))
+        return (
+          <OnBoard key={badge.text} at={rig.bp(g.u0 + length * at[i], g.shroudV + thick * 0.56, g.ht + 0.04)}>
+            <Logo text={badge.text} width={width} color={badge.color} font={badge.font} weight={badge.weight} italic={badge.italic} spacing={badge.spacing} glow={i === 0 ? look.edgeGlow : 0} />
+          </OnBoard>
+        )
+      })}
+    </group>
   )
 }
 
 /** Aletas del radiador a lo largo de la tarjeta. Algunas se pintan (las tres rojas de la referencia de AMD). */
-function Fins({ rig, g, from, to, painted }: { rig: Rig; g: GpuShape; from: number; to: number; painted?: { at: number[]; color: string } }) {
+function Fins({ rig, g, from, to, painted, tint }: { rig: Rig; g: GpuShape; from: number; to: number; painted?: { at: number[]; color: string }; tint?: string }) {
   const { plain, colored } = useMemo(() => {
     const count = Math.max(8, Math.round((to - from) * 3.6))
     const hc = (g.hb + g.ht) / 2 - 0.2
@@ -78,7 +78,7 @@ function Fins({ rig, g, from, to, painted }: { rig: Rig; g: GpuShape; from: numb
   const height = g.pcbV - (g.shroudV + 0.5)
   return (
     <group>
-      <Scatter items={plain} material={mat.aluminum}>
+      <Scatter items={plain} material={tint ? paint(tint, 0.8, 0.4) : mat.aluminum}>
         <boxGeometry args={[span, height, 0.05]} />
       </Scatter>
       {colored.length > 0 && painted && (
@@ -123,7 +123,6 @@ function PartnerCard(p: Parts) {
   const { rig, g, look } = p
   const length = g.u1 - g.u0
   const center = (g.u0 + g.u1) / 2
-  const label = useEdgeLabel(look, `${rig.parts.gpu?.vram} GB ${rig.parts.gpu?.vramType}`)
   const thick = g.pcbV - g.shroudV
   const accent = paint(look.accent, 0.5, 0.35)
   return (
@@ -141,15 +140,17 @@ function PartnerCard(p: Parts) {
       <mesh position={rig.bp(center, (g.shroudV + g.pcbV) / 2, g.ht - 0.15)} material={paint(look.shroud, 0.3, 0.45)} castShadow>
         <boxGeometry args={[0.3, thick, length]} />
       </mesh>
+      {/* La cubierta cierra también el extremo delantero */}
+      <mesh position={rig.bp(g.u1 - 0.15, (g.shroudV + g.pcbV) / 2, (g.hb + g.ht) / 2)} material={paint(look.shroud, 0.3, 0.45)}>
+        <boxGeometry args={[g.ht - g.hb, thick, 0.3]} />
+      </mesh>
       <mesh position={rig.bp(center, g.shroudV + 0.5, g.ht + 0.01)} material={accent}>
         <boxGeometry args={[0.05, 0.3, length - 1]} />
       </mesh>
-      <mesh position={rig.bp(center - length * 0.12, g.shroudV + thick * 0.6, g.ht + 0.02)} rotation-y={Math.PI / 2} material={label}>
-        <planeGeometry args={[Math.min(14, length * 0.55), Math.min(2.2, thick * 0.4)]} />
-      </mesh>
+      <EdgeBadges {...p} at={look.light ? [0.24, 0.5] : [0.26, 0.66]} />
       {look.light && (
-        <mesh position={rig.bp(center + length * 0.28, g.shroudV + thick * 0.6, g.ht + 0.03)} material={paint(look.light, 0, 0, 2.2)}>
-          <boxGeometry args={[0.05, Math.min(1.4, thick * 0.3), length * 0.3]} />
+        <mesh position={rig.bp(center + length * 0.28, g.shroudV + thick * 0.3, g.ht + 0.03)} material={paint(look.light, 0, 0, 1.3)}>
+          <boxGeometry args={[0.05, 0.22, length * 0.3]} />
         </mesh>
       )}
     </group>
@@ -167,12 +168,11 @@ function FoundersCard(p: Parts) {
   const front = g.u0 + length * 0.26
   const back = g.u0 + length * 0.72
   const hc = (g.hb + g.ht) / 2
-  const label = useEdgeLabel(look, '')
   const thick = g.pcbV - g.shroudV
   const frame = paint('#1c1d20', 0.85, 0.25)
   return (
     <group>
-      <Fins rig={rig} g={g} from={g.u0 + length * 0.5} to={g.u1 - 0.4} />
+      <Fins rig={rig} g={g} from={g.u0 + length * 0.5} to={g.u1 - 0.4} tint={look.accent} />
       <Shroud {...p} holes={[front]} length={length} center={center} />
       <BottomFans {...p} at={[front]} />
       {/* Ventilador de paso, en la cara de arriba, visto a través de la placa trasera */}
@@ -188,9 +188,7 @@ function FoundersCard(p: Parts) {
       <mesh position={rig.bp(g.u0 + length * 0.25, (g.shroudV + g.pcbV) / 2, g.ht - 0.15)} material={paint(look.shroud, 0.7, 0.4)}>
         <boxGeometry args={[0.3, thick, length * 0.5]} />
       </mesh>
-      <mesh position={rig.bp(g.u0 + length * 0.25, (g.shroudV + g.pcbV) / 2, g.ht + 0.01)} rotation-y={Math.PI / 2} material={label}>
-        <planeGeometry args={[length * 0.4, Math.min(1.6, thick * 0.3)]} />
-      </mesh>
+      <EdgeBadges {...p} at={[0.25]} />
     </group>
   )
 }
@@ -201,7 +199,6 @@ function AmdReferenceCard(p: Parts) {
   const length = g.u1 - g.u0
   const center = (g.u0 + g.u1) / 2
   const thick = g.pcbV - g.shroudV
-  const label = useEdgeLabel(look, '')
   const painted = useMemo(() => ({ at: [center - 0.6, center, center + 0.6], color: look.accent }), [center, look.accent])
   const window: Vec3 = rig.bp(center, (g.shroudV + g.pcbV) / 2, g.ht - 0.15)
   return (
@@ -215,9 +212,7 @@ function AmdReferenceCard(p: Parts) {
           <boxGeometry args={[0.3, thick, length / 2 - 2.4]} />
         </mesh>
       ))}
-      <mesh position={rig.bp(g.u0 + length * 0.2, g.shroudV + thick * 0.55, g.ht + 0.01)} rotation-y={Math.PI / 2} material={label}>
-        <planeGeometry args={[length * 0.25, Math.min(1.6, thick * 0.3)]} />
-      </mesh>
+      <EdgeBadges {...p} at={[0.2]} />
       {look.light &&
         [g.shroudV + 0.35, g.pcbV - 0.35].map((v) => (
           <mesh key={v} position={rig.bp(center, v, g.ht + 0.02)} material={paint(look.light ?? '#ff3b3b', 0, 0, 2)}>
@@ -278,6 +273,19 @@ export function Gpu() {
         <mesh position={bp(look.style === 'founders' ? g.u0 + length * 0.26 : uc + 0.2, pcbTop + 0.14, hc + 0.1)} material={paint(look.backplate, 0.7, 0.35)} castShadow>
           <boxGeometry args={[span - 0.4, 0.2, (look.style === 'founders' ? length * 0.52 : length) - 0.6]} />
         </mesh>
+      )}
+      {look.backplateText && (
+        // Logo de la placa trasera, mirando hacia arriba.
+        <group position={bp(g.u0 + length * (look.style === 'founders' ? 0.28 : 0.62), pcbTop + 0.25, hc)} quaternion={ON_GPU}>
+          <Logo
+            text={look.backplateText.text}
+            width={Math.min(length * 0.3, [...look.backplateText.text].length * 0.75 * (1 + (look.backplateText.spacing ?? 0)))}
+            color={look.backplateText.color}
+            weight={look.backplateText.weight}
+            italic={look.backplateText.italic}
+            spacing={look.backplateText.spacing}
+          />
+        </group>
       )}
       {[-0.9, 0.9].map((dh) => (
         <mesh key={dh} position={bp(uc, g.shroudV + Math.min(2.4, (g.pcbV - g.shroudV) * 0.45), hc + dh)} rotation-x={Math.PI / 2} material={mat.copper}>

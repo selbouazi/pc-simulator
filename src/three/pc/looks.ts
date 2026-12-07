@@ -101,36 +101,47 @@ export type GpuStyle = 'perfil-bajo' | 'doble-marca' | 'triple-marca' | 'founder
 
 export interface GpuLook {
   style: GpuStyle
+  /** Modelo real en el que se basa (ensambladora y serie). */
+  model: string
   shroud: string
   accent: string
   backplate: string
   fan: FanLook
   /** Luz en el canto que se ve a través del cristal. */
   light?: string
-  /** Texto del canto. */
-  brand: string
+  /** Rótulos del canto: el primero junto a la escuadra y el segundo hacia el frontal. */
+  edge: Badge[]
+  /** El primer rótulo del canto va iluminado (Founders, referencia de AMD). */
+  edgeGlow?: number
+  /** Logo de la placa trasera. */
+  backplateText?: Badge
   /** Ventiladores (en la Founders, uno abajo y otro arriba). */
   fans: number
 }
 
+const WHITE_TEXT = '#e8ebee'
+
 export const gpuLooks: Record<string, GpuLook> = {
-  'gpu-01': { style: 'perfil-bajo', shroud: '#1b1d20', accent: '#3a3e45', backplate: '#1b1d20', fan: { ...BLACK_FAN, bladeCount: 9 }, brand: 'GEFORCE GT 1030', fans: 1 },
-  // Doble ventilador compacta en gris y negro.
-  'gpu-02': { style: 'doble-marca', shroud: '#2c3036', accent: '#9aa3ad', backplate: '#1c1f23', fan: { ...BLACK_FAN, bladeCount: 11 }, brand: 'GEFORCE GTX 1650', fans: 2 },
-  'gpu-03': { style: 'doble-marca', shroud: '#3a3f46', accent: '#c7ccd2', backplate: '#2a2d31', fan: { ...BLACK_FAN, bladeCount: 9 }, brand: 'GEFORCE GTX 1660 SUPER', fans: 2 },
-  // Radeon de marca en negro con detalles rojos.
-  'gpu-04': { style: 'doble-marca', shroud: '#141518', accent: '#d61f2c', backplate: '#141518', fan: { ...BLACK_FAN, bladeCount: 9 }, brand: 'RADEON RX 6600', fans: 2 },
-  // Blanca y gris, como muchas «Dual» de la 3060.
-  'gpu-05': { style: 'doble-marca', shroud: '#d9dde2', accent: '#7d8590', backplate: '#c9ced4', fan: { frame: '#2a2e33', blades: '#2a2e33', bladeCount: 11 }, brand: 'GEFORCE RTX 3060', fans: 2 },
-  'gpu-06': { style: 'doble-marca', shroud: '#1d2024', accent: '#6b7480', backplate: '#2a2d31', fan: { ...BLACK_FAN, bladeCount: 9 }, brand: 'GEFORCE RTX 4060', fans: 2 },
-  // Diseño de referencia de AMD: carcasa gris oscuro, dos ventiladores y franja roja en las aletas.
-  'gpu-07': { style: 'amd-referencia', shroud: '#2b2e33', accent: '#d61f2c', backplate: '#1f2226', fan: { ...BLACK_FAN, bladeCount: 11 }, brand: 'RADEON', fans: 2 },
-  // Founders Edition de la serie Super: toda negra y con ventilación pasante.
-  'gpu-08': { style: 'founders', shroud: '#101113', accent: '#2a2c30', backplate: '#101113', fan: { frame: '#0c0d0f', blades: '#16171a', bladeCount: 7 }, brand: 'GEFORCE RTX', fans: 2 },
-  // Referencia de la 7900 XTX: tres ventiladores, tres aletas rojas y dos tiras de luz.
-  'gpu-09': { style: 'amd-referencia', shroud: '#2b2e33', accent: '#d61f2c', backplate: '#1f2226', fan: { ...BLACK_FAN, bladeCount: 9 }, light: '#ff3b3b', brand: 'RADEON', fans: 3 },
-  // Tarjeta de marca enorme, gris metalizado con barra de luz.
-  'gpu-10': { style: 'triple-marca', shroud: '#3c4047', accent: '#a8b0bb', backplate: '#24272c', fan: { ...BLACK_FAN, bladeCount: 11 }, light: '#9fd3ff', brand: 'GEFORCE RTX 5090', fans: 3 },
+  // MSI GT 1030 Low Profile: PCB corta, disipador de aluminio y un ventilador pequeño.
+  'gpu-01': { style: 'perfil-bajo', model: 'MSI GT 1030 LP OC', shroud: '#1b1d20', accent: '#3a3e45', backplate: '#1b1d20', fan: { ...BLACK_FAN, bladeCount: 9 }, edge: [], fans: 1 },
+  // MSI Ventus XS: negra con remates grises y «GEFORCE GTX» en el canto.
+  'gpu-02': { style: 'doble-marca', model: 'MSI GTX 1650 VENTUS XS', shroud: '#1d1f23', accent: '#8b929b', backplate: '#1c1f23', fan: { ...BLACK_FAN, bladeCount: 9, hub: '#2a2d31' }, edge: [{ text: 'GEFORCE GTX', color: WHITE_TEXT, weight: 800, italic: true, spacing: 0.06 }, { text: 'msi', color: '#c9ccd1', weight: 800, italic: true }], backplateText: { text: 'msi', color: '#9ca3af', weight: 800, italic: true }, fans: 2 },
+  // Gigabyte Windforce 2X: negra con piezas plateadas en ángulo y el logo en el canto.
+  'gpu-03': { style: 'doble-marca', model: 'GIGABYTE GTX 1660 SUPER OC', shroud: '#202328', accent: '#b8bec6', backplate: '#2a2d31', fan: { ...BLACK_FAN, bladeCount: 9 }, edge: [{ text: 'GIGABYTE', color: WHITE_TEXT, weight: 800, spacing: 0.1 }, { text: 'WINDFORCE', color: '#9ca3af', weight: 700, spacing: 0.12 }], backplateText: { text: 'GIGABYTE', color: '#a1a7af', weight: 800, spacing: 0.1 }, fans: 2 },
+  // Sapphire Pulse: negra con líneas rojas.
+  'gpu-04': { style: 'doble-marca', model: 'SAPPHIRE PULSE RX 6600', shroud: '#141518', accent: '#d61f2c', backplate: '#141518', fan: { ...BLACK_FAN, bladeCount: 9 }, edge: [{ text: 'SAPPHIRE', color: WHITE_TEXT, weight: 700, spacing: 0.16 }, { text: 'PULSE', color: '#d61f2c', weight: 800, italic: true, spacing: 0.08 }], backplateText: { text: 'SAPPHIRE', color: '#c9ccd1', weight: 700, spacing: 0.16 }, fans: 2 },
+  // ASUS Dual White: blanca y gris, como tantas 3060.
+  'gpu-05': { style: 'doble-marca', model: 'ASUS DUAL RTX 3060 WHITE', shroud: '#d9dde2', accent: '#7d8590', backplate: '#c9ced4', fan: { frame: '#2a2e33', blades: '#2a2e33', bladeCount: 11 }, edge: [{ text: 'DUAL', color: '#2a2e33', weight: 800, spacing: 0.14 }, { text: 'GEFORCE RTX', color: '#4b5058', weight: 800, italic: true, spacing: 0.06 }], backplateText: { text: 'ASUS', color: '#6b7280', weight: 800, spacing: 0.2 }, fans: 2 },
+  // MSI Ventus 2X Black.
+  'gpu-06': { style: 'doble-marca', model: 'MSI RTX 4060 VENTUS 2X BLACK', shroud: '#1a1c20', accent: '#5b626c', backplate: '#2a2d31', fan: { ...BLACK_FAN, bladeCount: 9, hub: '#2a2d31' }, edge: [{ text: 'GEFORCE RTX', color: WHITE_TEXT, weight: 800, italic: true, spacing: 0.06 }, { text: 'msi', color: '#c9ccd1', weight: 800, italic: true }], backplateText: { text: 'msi', color: '#9ca3af', weight: 800, italic: true }, fans: 2 },
+  // Referencia de AMD (la que vende la propia AMD): carcasa gris oscuro, dos ventiladores y franja roja en las aletas.
+  'gpu-07': { style: 'amd-referencia', model: 'AMD RX 7700 XT', shroud: '#2b2e33', accent: '#d61f2c', backplate: '#1f2226', fan: { ...BLACK_FAN, bladeCount: 11 }, edge: [{ text: 'RADEON', color: '#d4d7dc', weight: 800, spacing: 0.14 }], backplateText: { text: 'RADEON', color: '#8b929b', weight: 800, spacing: 0.14 }, fans: 2 },
+  // Founders Edition de la serie Super: toda negra, con ventilación pasante y «GEFORCE RTX» iluminado.
+  'gpu-08': { style: 'founders', model: 'NVIDIA RTX 4070 SUPER FOUNDERS EDITION', shroud: '#101113', accent: '#2a2c30', backplate: '#101113', fan: { frame: '#0c0d0f', blades: '#16171a', bladeCount: 7 }, edge: [{ text: 'GEFORCE RTX', color: '#f4f6f8', weight: 800, italic: true, spacing: 0.06 }], edgeGlow: 1.1, backplateText: { text: 'GEFORCE RTX', color: '#4b4f56', weight: 800, italic: true, spacing: 0.06 }, fans: 2 },
+  // Referencia de la 7900 XTX: tres ventiladores, tres aletas rojas, dos tiras de luz y el logo encendido.
+  'gpu-09': { style: 'amd-referencia', model: 'AMD RX 7900 XTX', shroud: '#2b2e33', accent: '#d61f2c', backplate: '#1f2226', fan: { ...BLACK_FAN, bladeCount: 9 }, light: '#ff3b3b', edge: [{ text: 'RADEON', color: '#ff4b4b', weight: 800, spacing: 0.14 }], edgeGlow: 1.2, backplateText: { text: 'RADEON', color: '#8b929b', weight: 800, spacing: 0.14 }, fans: 3 },
+  // ASUS TUF Gaming: enorme, gris metalizado con remates negros y una tira de luz.
+  'gpu-10': { style: 'triple-marca', model: 'ASUS TUF GAMING RTX 5090', shroud: '#3c4047', accent: '#a8b0bb', backplate: '#24272c', fan: { ...BLACK_FAN, bladeCount: 11 }, light: '#ffb547', edge: [{ text: 'TUF GAMING', color: WHITE_TEXT, weight: 800, italic: true, spacing: 0.08 }, { text: 'GEFORCE RTX', color: '#c9ccd1', weight: 800, italic: true, spacing: 0.06 }], backplateText: { text: 'TUF GAMING', color: '#9ca3af', weight: 800, italic: true, spacing: 0.08 }, fans: 3 },
 }
 
 // ---------------------------------------------------------------- placas base
