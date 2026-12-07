@@ -90,7 +90,7 @@ export const scenes: SceneDef[] = [
       tecnico: 'El gestor de arranque carga el kernel y los drivers en la RAM a través del bus PCIe/NVMe. Después el kernel inicia los servicios del sistema y, por último, el escritorio.',
     },
     more: 'La RAM se va llenando por capas: primero el kernel, luego los drivers, después los servicios y al final el escritorio que ves en pantalla.',
-    camera: { position: [12, 32, -8], target: [-9, 28.5, -15.5], fov: 36 },
+    camera: { position: [20, 28, 4], target: [-9.5, 31, -10], fov: 38 },
     components: ['ssd', 'ram', 'cpu', 'monitor'],
     animations: ['bloques-ssd-ram', 'capas-ram', 'monitor-arranque'],
   },
