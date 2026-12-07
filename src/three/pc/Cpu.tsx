@@ -1,25 +1,31 @@
 import { useMemo } from 'react'
 import { MeshStandardMaterial } from 'three'
-import { BOARD, CPU, ON_BOARD, bp } from './dims'
+import { BOARD_THICKNESS as T } from './boardLayout'
+import { ON_BOARD } from './dims'
 import { mat } from './materials'
 import { BoardBox } from './primitives'
+import { CPU_SPOT as CPU, CPU_TOP } from './rig'
+import { useRig } from './rigContext'
 import { createLabel } from './textures'
 
-/** Altura (h) de la cara superior del difusor de calor de la CPU. */
-export const CPU_TOP = BOARD.thickness + 0.72
-
-/** Procesador LGA: sustrato verde con condensadores y difusor de calor (IHS) niquelado. */
+/** Procesador: sustrato verde con condensadores y difusor de calor (IHS) niquelado con su grabado. */
 export function Cpu() {
-  const engraving = useMemo(
-    () =>
-      new MeshStandardMaterial({
-        map: createLabel(['CORE i5', 'LGA1700 · 6P+4E', 'X3G7 0421'], { bg: '#c9cdd2', fg: '#3a3f46', accent: '#c9cdd2', width: 256, height: 256 }),
-        metalness: 0.9,
-        roughness: 0.25,
+  const { bp, parts } = useRig()
+  const cpu = parts.cpu
+  const engraving = useMemo(() => {
+    const model = cpu.name.replace(/^(Intel|AMD) /, '').replace('Core Ultra', 'ULTRA').toUpperCase()
+    return new MeshStandardMaterial({
+      map: createLabel([model, `${cpu.socket} · ${cpu.cores}C/${cpu.threads}T`, `${cpu.tdp} W`], {
+        bg: '#c9cdd2',
+        fg: '#3a3f46',
+        accent: '#c9cdd2',
+        width: 256,
+        height: 256,
       }),
-    [],
-  )
-  const T = BOARD.thickness
+      metalness: 0.9,
+      roughness: 0.25,
+    })
+  }, [cpu])
   return (
     <group>
       <BoardBox u={[CPU.u - 1.9, CPU.u + 1.9]} v={[CPU.v - 2.25, CPU.v + 2.25]} h={[T + 0.32, T + 0.44]} material={mat.substrate} />

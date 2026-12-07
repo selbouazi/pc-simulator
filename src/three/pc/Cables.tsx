@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { CatmullRomCurve3, TubeGeometry, Vector3 } from 'three'
 import type { Vec3 } from '../../types'
 import { mat } from './materials'
+import { useRig } from './rigContext'
 
 function Cable({ points, radius, offset = [0, 0, 0] }: { points: Vec3[]; radius: number; offset?: Vec3 }) {
   const geometry = useMemo(() => {
@@ -29,42 +30,30 @@ function Bundle({ points, count, radius, spread }: { points: Vec3[]; count: numb
   )
 }
 
-const ATX_24: Vec3[] = [
-  [-7.9, 32.8, 2.3],
-  [-6.2, 32.8, 3.6],
-  [-6.6, 32.6, 6.4],
-  [-9.3, 32.4, 7.4],
-  [-10.6, 32.4, 7.4],
-]
 const SPREAD_24: Vec3 = [0, 0.95, 0]
-
-const EPS_8: Vec3[] = [
-  [-8, 43.1, -19.7],
-  [-6.4, 43.4, -19.4],
-  [-6.6, 44.9, -17],
-  [-9.4, 45.2, -15],
-  [-10.6, 45.2, -15],
-]
 const SPREAD_8: Vec3 = [0, 0, 0.6]
-
-const PCIE_8: Vec3[] = [
-  [3.3, 26.1, 0.4],
-  [5.2, 24.4, 0.9],
-  [6.2, 16, 1.6],
-  [5.5, 11.2, 2],
-  [5.5, 8.6, 2],
-]
 const SPREAD_PCIE: Vec3 = [0, 0, 0.55]
 
+/** Cables de la placa: 24 pines por el canto delantero y 8 pines de la CPU por arriba, hasta detrás de la bandeja. */
 export function MainboardCables() {
+  const { cables } = useRig()
   return (
     <group>
-      <Bundle points={ATX_24} count={3} radius={0.42} spread={SPREAD_24} />
-      <Bundle points={EPS_8} count={2} radius={0.3} spread={SPREAD_8} />
+      <Bundle points={cables.atx24} count={3} radius={0.42} spread={SPREAD_24} />
+      <Bundle points={cables.eps} count={2} radius={0.3} spread={SPREAD_8} />
     </group>
   )
 }
 
+/** Un cable por cada conector de la gráfica (8 pines o 16 pines), hasta la fuente. */
 export function GpuCable() {
-  return <Bundle points={PCIE_8} count={2} radius={0.3} spread={SPREAD_PCIE} />
+  const { cables, gpu } = useRig()
+  const sixteen = gpu?.power.kind === '16 pines'
+  return (
+    <group>
+      {cables.gpu.map((points) => (
+        <Bundle key={points[0].join()} points={points} count={sixteen ? 3 : 2} radius={sixteen ? 0.2 : 0.3} spread={sixteen ? [0, 0, 0.42] : SPREAD_PCIE} />
+      ))}
+    </group>
+  )
 }

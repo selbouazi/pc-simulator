@@ -1,68 +1,163 @@
 import { useMemo } from 'react'
-import { COOLER, CPU, bp } from './dims'
-import { CPU_TOP } from './Cpu'
-import { mat } from './materials'
+import { CatmullRomCurve3, MeshStandardMaterial, TubeGeometry, Vector3 } from 'three'
+import type { Vec3 } from '../../types'
+import { ledMaterial, mat } from './materials'
 import { BoardBox, Fan } from './primitives'
+import { CPU_SPOT as CPU, CPU_TOP, type CoolerShape, type Rig } from './rig'
+import { useRig } from './rigContext'
 import { Scatter, type ScatterItem } from './Scatter'
 
-const FIN_COUNT = 44
-const FIN_PITCH = (COOLER.h1 - COOLER.h0) / FIN_COUNT
-const PIPES: [number, number][] = [
-  [-13.7, 33.9],
-  [-11.3, 34.9],
-  [-13.7, 36],
-  [-11.3, 37.1],
-  [-13.7, 38.1],
-]
+const pumpLed = ledMaterial('#a78bfa', 2)
+const radiatorBody = new MeshStandardMaterial({ color: '#202327', metalness: 0.5, roughness: 0.5 })
 
-/**
- * Disipador de torre: base de cobre sobre la CPU, cinco tubos de calor que suben
- * hasta una torre de aletas de aluminio y un ventilador de 120 mm que empuja el aire hacia atrás.
- */
-export function Cooler() {
-  const fins = useMemo<ScatterItem[]>(
-    () =>
-      Array.from({ length: FIN_COUNT }, (_, i) => ({
-        position: bp((COOLER.u0 + COOLER.u1) / 2, (COOLER.v0 + COOLER.v1) / 2, COOLER.h0 + (i + 0.5) * FIN_PITCH),
-      })),
-    [],
+/** Base de cobre y bloque niquelado con la fijación al zócalo. */
+function Base({ top }: { top: number }) {
+  return (
+    <group>
+      <BoardBox u={[CPU.u - 2, CPU.u + 2]} v={[CPU.v - 2.4, CPU.v + 2.4]} h={[CPU_TOP, CPU_TOP + 0.25]} material={mat.copper} />
+      <BoardBox u={[CPU.u - 2.1, CPU.u + 2.1]} v={[CPU.v - 2.5, CPU.v + 2.5]} h={[CPU_TOP + 0.25, top]} material={mat.nickel} />
+    </group>
   )
+}
+
+/** Ventilador de disipador colocado en el marco de la placa. Sopla hacia atrás (torres) o hacia la placa (bajo perfil). */
+function CoolerFan({ rig, u, h, size, down }: { rig: Rig; u: number; h: number; size: number; down?: boolean }) {
+  return (
+    <group position={rig.bp(u, CPU.v, h)} rotation-y={down ? -Math.PI / 2 : 0}>
+      <Fan size={size} blades={7} speed={1.3} />
+    </group>
+  )
+}
+
+/** Torre (o torres) de aletas atravesadas por tubos de calor de cobre. */
+function Towers({ rig, c }: { rig: Rig; c: CoolerShape }) {
+  const fins = useMemo<ScatterItem[]>(() => {
+    const items: ScatterItem[] = []
+    const count = Math.round((c.top - c.finH0) * 2.9)
+    const pitch = (c.top - c.finH0) / count
+    for (const stack of c.fins) {
+      for (let i = 0; i < count; i++) items.push({ position: rig.bp((stack.u0 + stack.u1) / 2, (c.finV[0] + c.finV[1]) / 2, c.finH0 + (i + 0.5) * pitch) })
+    }
+    return items
+  }, [rig, c])
+  const pipes = useMemo(() => {
+    const list: [number, number][] = []
+    for (const stack of c.fins) {
+      const a = stack.u0 + 1.2
+      const b = stack.u1 - 1.2
+      list.push([a, CPU.v - 2.1], [b, CPU.v - 1.1], [a, CPU.v], [b, CPU.v + 1.1], [a, CPU.v + 2.1])
+    }
+    return list
+  }, [c])
   const baseTop = CPU_TOP + 0.75
-  const pipeLength = COOLER.h1 + 0.4 - (CPU_TOP + 0.2)
-  const fanCenter = bp(COOLER.u1 + 1.3, (COOLER.v0 + COOLER.v1) / 2, (COOLER.h0 + COOLER.h1) / 2)
+  const pipeLength = c.top + 0.4 - (CPU_TOP + 0.2)
+  const width = c.fins[0].u1 - c.fins[0].u0
 
   return (
     <group>
-      {/* Base: placa de cobre y bloque niquelado con la fijación */}
-      <BoardBox u={[CPU.u - 2, CPU.u + 2]} v={[CPU.v - 2.4, CPU.v + 2.4]} h={[CPU_TOP, CPU_TOP + 0.25]} material={mat.copper} />
-      <BoardBox u={[CPU.u - 2.1, CPU.u + 2.1]} v={[CPU.v - 2.5, CPU.v + 2.5]} h={[CPU_TOP + 0.25, baseTop]} material={mat.nickel} />
+      <Base top={baseTop} />
       <BoardBox u={[CPU.u - 0.5, CPU.u + 0.5]} v={[CPU.v - 3.6, CPU.v + 3.6]} h={[baseTop, baseTop + 0.25]} material={mat.aluminumDark} />
-
-      {/* Tubos de calor */}
-      {PIPES.map(([u, v]) => (
+      {pipes.map(([u, v]) => (
         <group key={`${u}${v}`}>
-          <mesh position={bp(u, v, CPU_TOP + 0.2 + pipeLength / 2)} rotation-z={Math.PI / 2} material={mat.copper} castShadow>
+          <mesh position={rig.bp(u, v, CPU_TOP + 0.2 + pipeLength / 2)} rotation-z={Math.PI / 2} material={mat.copper} castShadow>
             <cylinderGeometry args={[0.3, 0.3, pipeLength, 20]} />
           </mesh>
-          <mesh position={bp(u, v, COOLER.h1 + 0.42)} rotation-z={Math.PI / 2} material={mat.nickel}>
+          <mesh position={rig.bp(u, v, c.top + 0.42)} rotation-z={Math.PI / 2} material={mat.nickel}>
             <sphereGeometry args={[0.3, 16, 12]} />
           </mesh>
         </group>
       ))}
-
-      {/* Torre de aletas */}
       <Scatter items={fins} material={mat.aluminum} cast>
-        <boxGeometry args={[0.05, COOLER.v1 - COOLER.v0, COOLER.u1 - COOLER.u0]} />
+        <boxGeometry args={[0.05, c.finV[1] - c.finV[0], width]} />
       </Scatter>
-      <BoardBox u={[COOLER.u0 - 0.05, COOLER.u1 + 0.05]} v={[COOLER.v0 - 0.05, COOLER.v1 + 0.05]} h={[COOLER.h1, COOLER.h1 + 0.3]} material={mat.brushed} />
-
-      {/* Ventilador en la cara frontal, con sus grapas */}
-      <group position={fanCenter}>
-        <Fan size={12} blades={7} speed={1.3} />
-      </group>
-      {[COOLER.v0 + 0.4, COOLER.v1 - 0.4].map((v) => (
-        <BoardBox key={v} u={[COOLER.u0 - 0.1, COOLER.u1 + 2.6]} v={[v - 0.08, v + 0.08]} h={[(COOLER.h0 + COOLER.h1) / 2 - 1.5, (COOLER.h0 + COOLER.h1) / 2 + 1.5]} material={mat.nickel} cast={false} />
+      {c.fins.map((stack) => (
+        <BoardBox key={stack.u0} u={[stack.u0 - 0.05, stack.u1 + 0.05]} v={[c.finV[0] - 0.05, c.finV[1] + 0.05]} h={[c.top, c.top + 0.3]} material={mat.brushed} />
+      ))}
+      {c.fans.map((fan) => (
+        <CoolerFan key={fan.u} rig={rig} u={fan.u} h={fan.h} size={fan.size} />
       ))}
     </group>
   )
+}
+
+/** Disipador de bajo perfil: aletas radiales bajas y un ventilador encima que sopla hacia la placa. */
+function LowProfile({ rig, c }: { rig: Rig; c: CoolerShape }) {
+  const fan = c.fans[0]
+  const radius = (c.finV[1] - c.finV[0]) / 2
+  const finTop = fan.h - fan.size * 0.105
+  const fins = useMemo<ScatterItem[]>(
+    () =>
+      Array.from({ length: 36 }, (_, i) => {
+        const angle = (i / 36) * Math.PI * 2
+        return {
+          position: rig.bp(CPU.u + Math.cos(angle) * radius * 0.55, CPU.v + Math.sin(angle) * radius * 0.55, (c.finH0 + finTop) / 2),
+          rotation: [-angle, 0, 0] as Vec3,
+        }
+      }),
+    [rig, c, radius, finTop],
+  )
+  return (
+    <group>
+      <Base top={c.finH0} />
+      <mesh position={rig.bp(CPU.u, CPU.v, (c.finH0 + finTop) / 2)} rotation-z={Math.PI / 2} material={mat.aluminumDark}>
+        <cylinderGeometry args={[1.4, 1.4, finTop - c.finH0, 24]} />
+      </mesh>
+      <Scatter items={fins} material={mat.aluminum} cast>
+        <boxGeometry args={[finTop - c.finH0, 0.08, radius * 0.9]} />
+      </Scatter>
+      <CoolerFan rig={rig} u={fan.u} h={fan.h} size={fan.size} down />
+    </group>
+  )
+}
+
+/** Tubo flexible de la refrigeración líquida. */
+function Tube({ points }: { points: Vec3[] }) {
+  const geometry = useMemo(() => new TubeGeometry(new CatmullRomCurve3(points.map((p) => new Vector3(...p))), 40, 0.45, 12, false), [points])
+  return <mesh geometry={geometry} material={mat.sleeve} castShadow />
+}
+
+/** Líquida todo en uno: bomba sobre la CPU, dos tubos y radiador con sus ventiladores en el techo. */
+function Liquid({ rig, c }: { rig: Rig; c: CoolerShape }) {
+  const r = c.radiator
+  const pumpTop = c.pump?.top ?? CPU_TOP + 3.4
+  if (!r) return null
+  return (
+    <group>
+      <Base top={CPU_TOP + 0.6} />
+      <mesh position={rig.bp(CPU.u, CPU.v, (CPU_TOP + 0.6 + pumpTop) / 2)} rotation-z={Math.PI / 2} material={mat.plastic} castShadow>
+        <cylinderGeometry args={[3, 3, pumpTop - CPU_TOP - 0.6, 48]} />
+      </mesh>
+      <mesh position={rig.bp(CPU.u, CPU.v, pumpTop + 0.01)} rotation-y={Math.PI / 2} material={pumpLed}>
+        <ringGeometry args={[2.2, 2.5, 48]} />
+      </mesh>
+      {c.tubes?.map((points, i) => (
+        <Tube key={i} points={points} />
+      ))}
+      <mesh position={r.center} material={radiatorBody} castShadow receiveShadow>
+        <boxGeometry args={[r.width, r.thickness, r.length]} />
+      </mesh>
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[r.center[0], r.center[1], r.center[2] + side * (r.length / 2 - 0.8)]} material={mat.plastic}>
+          <boxGeometry args={[r.width + 0.2, r.thickness + 0.3, 1.6]} />
+        </mesh>
+      ))}
+      {r.fans.map((position) => (
+        <group key={position.join()} position={position} rotation-x={Math.PI / 2}>
+          <Fan size={r.fanSize} blades={7} speed={1.2} />
+        </group>
+      ))}
+    </group>
+  )
+}
+
+/**
+ * Disipador de CPU de cualquiera de los cuatro tipos del catálogo:
+ * bajo perfil, torre, doble torre o líquida todo en uno.
+ */
+export function Cooler() {
+  const rig = useRig()
+  const c = rig.cooler
+  if (c.type === 'liquida') return <Liquid rig={rig} c={c} />
+  if (c.type === 'bajo-perfil') return <LowProfile rig={rig} c={c} />
+  return <Towers rig={rig} c={c} />
 }

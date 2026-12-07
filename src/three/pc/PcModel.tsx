@@ -4,7 +4,7 @@ import { easing } from 'maath'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { BufferAttribute, BufferGeometry, LineBasicMaterial, Vector3, type Camera, type Group } from 'three'
 import { partOrder, parts, type PartId } from '../../data/parts'
-import { LAYOUT, cardElement, labelElements, live } from './layout'
+import { EXPLODE, cardElement, labelElements, live } from './layout'
 import { scenes } from '../../data/scenes'
 import { useReducedMotion } from '../../hooks/useReducedMotion'
 import { useAppStore } from '../../store/useAppStore'
@@ -13,8 +13,7 @@ import type { Vec3 } from '../../types'
 import { simClock } from '../simClock'
 import { GpuCable, MainboardCables } from './Cables'
 import { Case } from './Case'
-import { FrontFan, RearFan } from './CaseFans'
-import { FRONT_FANS } from './dims'
+import { CaseFans } from './CaseFans'
 import { SCENE, explodeAmount, introWeight, labelsShown, phaseAt, roleHighlight, type Phase } from './choreography'
 import { Cooler } from './Cooler'
 import { Cpu } from './Cpu'
@@ -23,6 +22,8 @@ import { Motherboard } from './Motherboard'
 import { Psu } from './Psu'
 import { Ram } from './Ram'
 import { Ssd } from './Ssd'
+import { computeRig, type Rig } from './rig'
+import { RigContext, useRig } from './rigContext'
 
 const sceneIndex = (id: string) => scenes.findIndex((scene) => scene.id === id)
 
@@ -34,7 +35,7 @@ function Interactive({ id, highlighted, children }: { id: PartId; highlighted: b
   const group = useRef<Group>(null)
   const reducedMotion = useReducedMotion()
   const hovered = useAppStore((state) => state.hoveredPart === id)
-  const { offset } = LAYOUT[id]
+  const offset = EXPLODE[id]
   const info = parts[id]
 
   useFrame(() => {
@@ -79,6 +80,7 @@ function Interactive({ id, highlighted, children }: { id: PartId; highlighted: b
 
 /** Líneas finas que unen cada pieza separada con su sitio en la placa. */
 function ExplodeLines() {
+  const { anchors } = useRig()
   const ids = useMemo(() => partOrder.filter((id) => id !== 'placa'), [])
   const geometry = useMemo(() => {
     const g = new BufferGeometry()
@@ -90,7 +92,8 @@ function ExplodeLines() {
     const e = live.explode
     const attr = geometry.getAttribute('position') as BufferAttribute
     ids.forEach((id, i) => {
-      const { offset, anchor } = LAYOUT[id]
+      const offset = EXPLODE[id]
+      const anchor = anchors[id]
       const hide = id === 'gpu' && live.gpuIn < 0.5
       attr.setXYZ(i * 2, ...anchor)
       attr.setXYZ(i * 2 + 1, ...(hide ? anchor : ([anchor[0] + offset[0] * e, anchor[1] + offset[1] * e, anchor[2] + offset[2] * e] as Vec3)))
@@ -105,10 +108,11 @@ function ExplodeLines() {
 const projected = new Vector3()
 
 /** Coloca cada etiqueta HTML sobre su pieza (proyección a la pantalla) y decide si se ve. */
-function projectLabels(camera: Camera, size: { width: number; height: number }, phase: Phase) {
+function projectLabels(camera: Camera, size: { width: number; height: number }, phase: Phase, anchors: Rig['anchors']) {
   const e = live.explode
   const place = (id: PartId, el: HTMLElement) => {
-    const { offset, anchor } = LAYOUT[id]
+    const offset = EXPLODE[id]
+    const anchor = anchors[id]
     projected.set(anchor[0] + offset[0] * e, anchor[1] + offset[1] * e, anchor[2] + offset[2] * e).project(camera)
     const x = ((projected.x + 1) / 2) * size.width
     const y = ((1 - projected.y) / 2) * size.height
@@ -126,34 +130,31 @@ function projectLabels(camera: Camera, size: { width: number; height: number }, 
   if (cardElement.current && hovered) place(hovered, cardElement.current)
 }
 
-/** El PC completo: caja, piezas interactivas, despiece y cambio entre el PC A y el PC B. */
+/** El PC que ha montado el visitante: caja, piezas interactivas, despiece y entrada o salida de la gráfica. */
 export function PcModel() {
   const reducedMotion = useReducedMotion()
-  const pc = useAppStore((state) => state.pc)
+  const build = useAppStore((state) => state.build)
+  const rig = useMemo(() => computeRig(build), [build])
+  const hasGpu = rig.gpu !== null
   const root = useRef<Group>(null)
   const gpuSlot = useRef<Group>(null)
-  const frontFans = useRef<Group>(null)
   const cables = useRef<Group>(null)
   const gpuCable = useRef<Group>(null)
   const [highlight, setHighlight] = useState<PartId | null>(null)
-  const roles = useMemo(() => partOrder.filter((id) => id !== 'placa' && (pc === 'B' || id !== 'gpu')), [pc])
+  const roles = useMemo(() => partOrder.filter((id) => id !== 'placa' && (hasGpu || id !== 'gpu')), [hasGpu])
 
   useFrame((state, delta) => {
     const phase = phaseAt(useAppStore.getState().progress, reducedMotion)
     live.explode = explodeAmount(phase)
 
-    // Cambio de PC: la gráfica entra deslizándose y los ventiladores frontales crecen.
-    const target = pc === 'B' ? 1 : 0
+    // Con gráfica dedicada, la tarjeta entra deslizándose en su ranura; sin ella, sale.
+    const target = hasGpu ? 1 : 0
     if (reducedMotion) live.gpuIn = target
     else easing.damp(live, 'gpuIn', target, 0.3, Math.min(delta, 0.1))
     const g = live.gpuIn
     if (gpuSlot.current) {
       gpuSlot.current.visible = g > 0.01
       gpuSlot.current.position.set((1 - g) * 26, (1 - g) * 4, 0)
-    }
-    if (frontFans.current) {
-      frontFans.current.visible = g > 0.01
-      for (const fan of frontFans.current.children) fan.scale.setScalar(Math.max(g, 0.001))
     }
     if (cables.current) cables.current.visible = live.explode < 0.01
     if (gpuCable.current) gpuCable.current.visible = live.explode < 0.01 && g > 0.97
@@ -164,54 +165,51 @@ export function PcModel() {
     const next = roleHighlight(phase, roles)
     if (next !== highlight) setHighlight(next)
 
-    projectLabels(state.camera, state.size, phase)
+    projectLabels(state.camera, state.size, phase, rig.anchors)
   })
 
   return (
-    <group ref={root}>
-      <Case />
-      <pointLight position={[2, 40, 2]} intensity={260} distance={90} decay={2} color="#e8f1ff" />
-      <pointLight position={[4, 17, 6]} intensity={90} distance={50} decay={2} color="#ffe9d2" />
+    <RigContext.Provider value={rig}>
+      <group ref={root}>
+        <Case />
+        <pointLight position={[2, 40, 2]} intensity={260} distance={90} decay={2} color="#e8f1ff" />
+        <pointLight position={[4, 17, 6]} intensity={90} distance={50} decay={2} color="#ffe9d2" />
 
-      <Interactive id="placa" highlighted={highlight === 'placa'}>
-        <Motherboard />
-      </Interactive>
-      <Interactive id="cpu" highlighted={highlight === 'cpu'}>
-        <Cpu />
-      </Interactive>
-      <Interactive id="disipador" highlighted={highlight === 'disipador'}>
-        <Cooler />
-      </Interactive>
-      <Interactive id="ram" highlighted={highlight === 'ram'}>
-        <Ram />
-      </Interactive>
-      <Interactive id="ssd" highlighted={highlight === 'ssd'}>
-        <Ssd />
-      </Interactive>
-      <Interactive id="fuente" highlighted={highlight === 'fuente'}>
-        <Psu />
-      </Interactive>
-      <Interactive id="gpu" highlighted={highlight === 'gpu'}>
-        <group ref={gpuSlot} visible={false}>
-          <Gpu />
-        </group>
-      </Interactive>
-      <Interactive id="ventiladores" highlighted={highlight === 'ventiladores'}>
-        <RearFan />
-        <group ref={frontFans} visible={false}>
-          {FRONT_FANS.map((position) => (
-            <FrontFan key={position.join()} position={position} />
-          ))}
-        </group>
-      </Interactive>
+        <Interactive id="placa" highlighted={highlight === 'placa'}>
+          <Motherboard />
+        </Interactive>
+        <Interactive id="cpu" highlighted={highlight === 'cpu'}>
+          <Cpu />
+        </Interactive>
+        <Interactive id="disipador" highlighted={highlight === 'disipador'}>
+          <Cooler />
+        </Interactive>
+        <Interactive id="ram" highlighted={highlight === 'ram'}>
+          <Ram />
+        </Interactive>
+        <Interactive id="ssd" highlighted={highlight === 'ssd'}>
+          <Ssd />
+        </Interactive>
+        <Interactive id="fuente" highlighted={highlight === 'fuente'}>
+          <Psu />
+        </Interactive>
+        <Interactive id="gpu" highlighted={highlight === 'gpu'}>
+          <group ref={gpuSlot} visible={false}>
+            <Gpu />
+          </group>
+        </Interactive>
+        <Interactive id="ventiladores" highlighted={highlight === 'ventiladores'}>
+          <CaseFans />
+        </Interactive>
 
-      <group ref={cables}>
-        <MainboardCables />
+        <group ref={cables}>
+          <MainboardCables />
+        </group>
+        <group ref={gpuCable} visible={false}>
+          <GpuCable />
+        </group>
+        <ExplodeLines />
       </group>
-      <group ref={gpuCable} visible={false}>
-        <GpuCable />
-      </group>
-      <ExplodeLines />
-    </group>
+    </RigContext.Provider>
   )
 }

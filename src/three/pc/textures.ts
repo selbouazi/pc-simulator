@@ -1,5 +1,6 @@
 import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from 'three'
-import { BIOS_CHIP, BOARD, CHIPSET, CPU, M2, PCIE, RAM } from './dims'
+import type { BoardLayout } from './boardLayout'
+import { CPU_SPOT } from './rig'
 
 /** Generador pseudoaleatorio con semilla: las texturas salen siempre iguales. */
 export function seeded(seed: number) {
@@ -29,37 +30,41 @@ function toTexture(canvas: HTMLCanvasElement, color = true) {
 type Rect = [number, number, number, number]
 
 /** Zonas de la placa ocupadas por componentes grandes: (u0, v0, u1, v1). */
-export const boardKeepOut: Rect[] = [
-  [CPU.u - 3.4, CPU.v - 3.4, CPU.u + 3.4, CPU.v + 3.4],
-  [RAM.slots[0] - 0.6, RAM.v - 7.4, RAM.slots[3] + 0.6, RAM.v + 7.4],
-  [M2.u0 - 0.4, M2.v - 1.4, M2.u1 + 1, M2.v + 1.4],
-  [PCIE.u0 - 0.3, PCIE.v - 0.7, PCIE.u1 + 0.3, PCIE.v + 0.7],
-  [PCIE.u0 - 0.3, PCIE.second - 0.7, PCIE.u1 + 0.3, PCIE.second + 0.7],
-  [PCIE.u0 - 0.3, PCIE.x1 - 0.6, PCIE.u0 + 2.8, PCIE.x1 + 0.6],
-  [CHIPSET.u - 2.6, CHIPSET.v - 2.6, CHIPSET.u + 2.6, CHIPSET.v + 2.6],
-  [-21, 29.5, -17.2, 44],
-  [-18, 40.4, -7, 44],
-  [1.4, 29, 3.4, 37.5],
-]
+export function boardKeepOut(b: BoardLayout): Rect[] {
+  const c = CPU_SPOT
+  const ramU0 = Math.min(...b.ramSlots)
+  const ramU1 = Math.max(...b.ramSlots)
+  return [
+    [c.u - 3.4, c.v - 3.4, c.u + 3.4, c.v + 3.4],
+    [ramU0 - 0.6, b.ramV - 7.4, ramU1 + 0.6, b.ramV + 7.4],
+    ...b.m2.map((m): Rect => [m.u0 - 0.4, m.v - 1.4, m.u1 + 1, m.v + 1.4]),
+    ...b.pcie.map((p): Rect => [p.u0 - 0.3, p.v - 0.7, p.u1 + 0.3, p.v + 0.7]),
+    [b.chipset.u - b.chipset.size / 2 - 0.6, b.chipset.v - b.chipset.size / 2 - 0.6, b.chipset.u + b.chipset.size / 2 + 0.6, b.chipset.v + b.chipset.size / 2 + 0.6],
+    [-21, 29.5, -17.2, 44],
+    [-18, 40.4, -7, 44],
+    [b.atx24.u0 - 0.2, b.atx24.v0 - 1, b.atx24.u1 + 0.4, b.atx24.v1 + 1.9],
+  ]
+}
 
-export const inKeepOut = (u: number, v: number, margin = 0) =>
-  boardKeepOut.some(([u0, v0, u1, v1]) => u > u0 - margin && u < u1 + margin && v > v0 - margin && v < v1 + margin)
+export const inKeepOut = (rects: Rect[], u: number, v: number, margin = 0) =>
+  rects.some(([u0, v0, u1, v1]) => u > u0 - margin && u < u1 + margin && v > v0 - margin && v < v1 + margin)
 
 /**
  * Textura de la placa base: máscara de soldadura negra, haces de pistas, vías,
  * serigrafía y agujeros de anclaje. Se pinta mirando la placa de frente
  * (izquierda del canvas = frontal de la caja).
  */
-export function createBoardTexture() {
-  const W = 2048
-  const widthCm = BOARD.u1 - BOARD.u0
-  const heightCm = BOARD.v1 - BOARD.v0
+export function createBoardTexture(b: BoardLayout) {
+  const widthCm = b.u1 - b.u0
+  const heightCm = b.v1 - b.v0
+  const W = Math.round(2048 * Math.min(1, widthCm / 24.4))
   const H = Math.round((W * heightCm) / widthCm)
   const k = W / widthCm
-  const px = (u: number) => (BOARD.u1 - u) * k
-  const py = (v: number) => (BOARD.v1 - v) * k
+  const px = (u: number) => (b.u1 - u) * k
+  const py = (v: number) => (b.v1 - v) * k
   const { canvas, ctx } = canvas2d(W, H)
   const rand = seeded(11)
+  const keepOut = boardKeepOut(b)
 
   const base = ctx.createLinearGradient(0, 0, W, H)
   base.addColorStop(0, '#191d21')
@@ -70,10 +75,11 @@ export function createBoardTexture() {
   // Haces de pistas con giros a 45°, como en una placa real.
   ctx.lineCap = 'round'
   ctx.lineJoin = 'round'
-  for (let bundle = 0; bundle < 180; bundle++) {
-    let u = BOARD.u0 + rand() * widthCm
-    let v = BOARD.v0 + rand() * heightCm
-    if (inKeepOut(u, v)) continue
+  const bundles = Math.round((180 * widthCm * heightCm) / (24.4 * 30.5))
+  for (let bundle = 0; bundle < bundles; bundle++) {
+    let u = b.u0 + rand() * widthCm
+    let v = b.v0 + rand() * heightCm
+    if (inKeepOut(keepOut, u, v)) continue
     const lines = 2 + Math.floor(rand() * 8)
     const gap = 0.08 + rand() * 0.05
     const horizontal = rand() > 0.5
@@ -106,10 +112,10 @@ export function createBoardTexture() {
   }
 
   // Vías.
-  for (let i = 0; i < 1100; i++) {
-    const u = BOARD.u0 + rand() * widthCm
-    const v = BOARD.v0 + rand() * heightCm
-    if (inKeepOut(u, v)) continue
+  for (let i = 0; i < bundles * 6; i++) {
+    const u = b.u0 + rand() * widthCm
+    const v = b.v0 + rand() * heightCm
+    if (inKeepOut(keepOut, u, v)) continue
     ctx.fillStyle = '#6b777b'
     ctx.beginPath()
     ctx.arc(px(u), py(v), 0.045 * k, 0, Math.PI * 2)
@@ -125,10 +131,12 @@ export function createBoardTexture() {
   ctx.lineWidth = 0.03 * k
   const outline = (u0: number, v0: number, u1: number, v1: number) =>
     ctx.strokeRect(Math.min(px(u0), px(u1)), Math.min(py(v0), py(v1)), Math.abs(px(u1) - px(u0)), Math.abs(py(v1) - py(v0)))
-  outline(CPU.u - 3.1, CPU.v - 3.1, CPU.u + 3.1, CPU.v + 3.1)
-  outline(M2.u0 - 0.2, M2.v - 1.3, M2.u1 + 0.9, M2.v + 1.3)
-  outline(CHIPSET.u - 2.4, CHIPSET.v - 2.4, CHIPSET.u + 2.4, CHIPSET.v + 2.4)
-  outline(BIOS_CHIP.u - 0.5, BIOS_CHIP.v - 0.4, BIOS_CHIP.u + 0.5, BIOS_CHIP.v + 0.4)
+  const c = CPU_SPOT
+  const cs = b.chipset.size / 2 + 0.4
+  outline(c.u - 3.1, c.v - 3.1, c.u + 3.1, c.v + 3.1)
+  for (const m of b.m2) outline(m.u0 - 0.2, m.v - 1.3, m.u1 + 0.9, m.v + 1.3)
+  outline(b.chipset.u - cs, b.chipset.v - cs, b.chipset.u + cs, b.chipset.v + cs)
+  outline(b.bios.u - 0.5, b.bios.v - 0.4, b.bios.u + 0.5, b.bios.v + 0.4)
 
   ctx.fillStyle = 'rgba(215, 220, 224, 0.82)'
   ctx.textAlign = 'left'
@@ -136,36 +144,23 @@ export function createBoardTexture() {
     ctx.font = `600 ${size * k}px "Segoe UI", Arial, sans-serif`
     ctx.fillText(text, px(u), py(v))
   }
-  label('CPU1', CPU.u + 3, CPU.v - 3.6)
-  label('DIMM_A1  DIMM_A2  DIMM_B1  DIMM_B2', RAM.slots[3] + 0.4, RAM.v - 7.6, 0.24)
-  label('M.2_1  PCIe 4.0 x4', M2.u1 + 0.6, M2.v - 1.75, 0.26)
-  label('PCIEX16_1', PCIE.u1 + 0.2, PCIE.v - 0.95)
-  label('PCIEX1_1', PCIE.u0 + 2.6, PCIE.x1 - 0.85)
-  label('PCIEX16_2', PCIE.u1 + 0.2, PCIE.second - 0.95)
-  label('ATX_24P', 2.7, 28.3, 0.26)
+  const dimmNames = b.ramSlots.length >= 4 ? 'DIMM_A1  DIMM_A2  DIMM_B1  DIMM_B2' : 'DIMM_A  DIMM_B'
+  label('CPU1', c.u + 3, c.v - 3.6)
+  label(dimmNames, Math.max(...b.ramSlots) + 0.4, b.ramV - 7.6, 0.24)
+  b.m2.forEach((m, i) => label(`M.2_${i + 1}`, m.u1 + 0.6, m.v - 1.75, 0.26))
+  b.pcie.forEach((p, i) => label(p.reinforced ? 'PCIEX16_1' : p.u1 - p.u0 < 4 ? `PCIEX1_${i}` : `PCIEX16_${i + 1}`, p.u1 + 0.2, p.v - 0.95))
+  label('ATX_24P', b.atx24.u1 - 0.3, b.atx24.v0 - 1.7, 0.26)
   label('CPU_8P', -17.6, 43.4, 0.26)
-  label('BIOS', BIOS_CHIP.u + 0.6, BIOS_CHIP.v - 0.75, 0.24)
-  label('CHA_FAN1', -0.4, 43.4, 0.22)
-  label('F_PANEL', 0, 14.2, 0.22)
-  for (let i = 0; i < 80; i++) {
-    const u = BOARD.u0 + 0.5 + rand() * (widthCm - 1)
-    const v = BOARD.v0 + 0.5 + rand() * (heightCm - 1)
-    if (inKeepOut(u, v, 0.4)) continue
+  label('BIOS', b.bios.u + 0.6, b.bios.v - 0.75, 0.24)
+  for (let i = 0; i < Math.round(bundles / 2.2); i++) {
+    const u = b.u0 + 0.5 + rand() * (widthCm - 1)
+    const v = b.v0 + 0.5 + rand() * (heightCm - 1)
+    if (inKeepOut(keepOut, u, v, 0.4)) continue
     label(`${['R', 'C', 'L', 'Q', 'U'][Math.floor(rand() * 5)]}${100 + Math.floor(rand() * 900)}`, u, v, 0.2)
   }
 
   // Agujeros de anclaje con anillo de cobre.
-  const holes: [number, number][] = [
-    [2.4, 43.1],
-    [-20.1, 43.1],
-    [2.4, 14.4],
-    [-20.1, 14.4],
-    [-6.5, 43.1],
-    [-6.5, 14.4],
-    [2.4, 28.5],
-    [-20.1, 28.5],
-  ]
-  holes.forEach(([u, v]) => {
+  b.screws.forEach(([u, v]) => {
     ctx.fillStyle = '#b28d4e'
     ctx.beginPath()
     ctx.arc(px(u), py(v), 0.4 * k, 0, Math.PI * 2)

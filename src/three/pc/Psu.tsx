@@ -1,66 +1,69 @@
 import { useMemo } from 'react'
 import { MeshStandardMaterial } from 'three'
-import { useAppStore } from '../../store/useAppStore'
-import { PSU } from './dims'
 import { mat } from './materials'
+import { useRig } from './rigContext'
 import { createLabel, createMeshAlpha } from './textures'
 
-const W = PSU.x1 - PSU.x0
-const H = PSU.y1 - PSU.y0
-const D = PSU.z1 - PSU.z0
-const XC = (PSU.x0 + PSU.x1) / 2
-const YC = (PSU.y0 + PSU.y1) / 2
-const ZC = (PSU.z0 + PSU.z1) / 2
+const grille = new MeshStandardMaterial({ color: '#2a2d31', metalness: 0.7, roughness: 0.4, alphaMap: createMeshAlpha(28), alphaTest: 0.5 })
 
-/** Fuente ATX: carcasa de acero, rejilla trasera, conector de red, interruptor y conectores modulares. */
+/** Fuente ATX o SFX: carcasa de acero, rejilla trasera, conector de red, interruptor y conectores modulares. */
 export function Psu() {
-  const pc = useAppStore((state) => state.pc)
+  const { psu: box, parts } = useRig()
+  const psu = parts.psu
   const label = useMemo(
     () =>
       new MeshStandardMaterial({
-        map: createLabel(pc === 'A' ? ['350 W', 'ATX 3.0 · 80 PLUS Bronze', '12 V · 5 V · 3,3 V'] : ['650 W', 'ATX 3.0 · 80 PLUS Gold', '12 V · 5 V · 3,3 V · PCIe 8 pines'], {
-          accent: '#ef4444',
-          width: 640,
-          height: 288,
-        }),
+        map: createLabel(
+          [`${psu.watts} W`, `${psu.size} · 80 PLUS ${psu.certification}`, `12 V · 5 V · 3,3 V · ${psu.pin16 ? '16 pines + ' : ''}${psu.pin8} × 8 pines`],
+          { accent: '#ef4444', width: 640, height: 288 },
+        ),
         roughness: 0.55,
       }),
-    [pc],
+    [psu],
   )
-  const grille = useMemo(() => {
-    const alpha = createMeshAlpha(28)
-    return new MeshStandardMaterial({ color: '#2a2d31', metalness: 0.7, roughness: 0.4, alphaMap: alpha, alphaTest: 0.5 })
-  }, [])
+
+  const W = box.x1 - box.x0
+  const H = box.y1 - box.y0
+  const D = box.z1 - box.z0
+  const xc = (box.x0 + box.x1) / 2
+  const yc = (box.y0 + box.y1) / 2
+  const zc = (box.z0 + box.z1) / 2
+  const k = H / 8.6
+
+  // Frontal modular: conectores de 24, 8 y 6 pines (las no modulares sacan los cables de un pasacables).
+  const sockets = psu.modular
+    ? [
+        [box.x0 + 2.5 * k, yc + 1.8 * k, 2.8, 1.3],
+        [box.x0 + 6.2 * k, yc + 1.8 * k, 2, 1.1],
+        [box.x0 + 9.4 * k, yc + 1.8 * k, 2, 1.1],
+        [box.x0 + 2.5 * k, yc - 1 * k, 2, 1.1],
+        [box.x0 + 6.2 * k, yc - 1 * k, 2, 1.1],
+        ...(psu.pin16 ? [[box.x0 + 9.4 * k, yc - 1 * k, 1.6, 0.7]] : []),
+      ]
+    : [[box.x0 + 4, yc, 2.4, 2.4]]
 
   return (
     <group>
-      <mesh position={[XC, YC, ZC]} material={mat.steel} castShadow receiveShadow>
+      <mesh position={[xc, yc, zc]} material={mat.steel} castShadow receiveShadow>
         <boxGeometry args={[W, H, D]} />
       </mesh>
-      <mesh position={[PSU.x1 + 0.01, YC, ZC + 1]} rotation-y={Math.PI / 2} material={label}>
-        <planeGeometry args={[9, 4]} />
+      <mesh position={[box.x1 + 0.01, yc, zc + 1 * k]} rotation-y={Math.PI / 2} material={label}>
+        <planeGeometry args={[9 * k, 4 * k]} />
       </mesh>
 
       {/* Trasera: rejilla, toma de red e interruptor */}
-      <mesh position={[XC - 2.5, YC, PSU.z0 - 0.02]} rotation-y={Math.PI} material={grille}>
-        <planeGeometry args={[8, H - 1.2]} />
+      <mesh position={[xc - 2.5 * k, yc, box.z0 - 0.02]} rotation-y={Math.PI} material={grille}>
+        <planeGeometry args={[8 * k, H - 1.2]} />
       </mesh>
-      <mesh position={[PSU.x1 - 2.8, YC + 1.4, PSU.z0 - 0.15]} material={mat.plastic}>
+      <mesh position={[box.x1 - 2.8 * k, yc + 1.4 * k, box.z0 - 0.15]} material={mat.plastic}>
         <boxGeometry args={[2.6, 1.8, 0.3]} />
       </mesh>
-      <mesh position={[PSU.x1 - 2.8, YC - 1.6, PSU.z0 - 0.15]} material={mat.plastic}>
+      <mesh position={[box.x1 - 2.8 * k, yc - 1.6 * k, box.z0 - 0.15]} material={mat.plastic}>
         <boxGeometry args={[1.4, 1.2, 0.3]} />
       </mesh>
 
-      {/* Frontal modular: conectores de 24, 8 y 6 pines */}
-      {[
-        [PSU.x0 + 2.5, YC + 1.8, 2.8, 1.3],
-        [PSU.x0 + 6.2, YC + 1.8, 2, 1.1],
-        [PSU.x0 + 9.4, YC + 1.8, 2, 1.1],
-        [PSU.x0 + 2.5, YC - 1, 2, 1.1],
-        [PSU.x0 + 6.2, YC - 1, 2, 1.1],
-      ].map(([x, y, w, h]) => (
-        <mesh key={`${x}${y}`} position={[x, y, PSU.z1 + 0.15]} material={mat.slot}>
+      {sockets.map(([x, y, w, h]) => (
+        <mesh key={`${x}${y}`} position={[x, y, box.z1 + 0.15]} material={psu.modular ? mat.slot : mat.rubber}>
           <boxGeometry args={[w, h, 0.3]} />
         </mesh>
       ))}

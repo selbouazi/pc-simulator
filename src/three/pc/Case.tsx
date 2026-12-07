@@ -6,23 +6,26 @@ import { useReducedMotion } from '../../hooks/useReducedMotion'
 import { useAppStore } from '../../store/useAppStore'
 import { simClock } from '../simClock'
 import { glassState, phaseAt } from './choreography'
-import { CASE, SHROUD_Y } from './dims'
 import { glassMaterial, ledMaterial, mat } from './materials'
+import { useRig } from './rigContext'
 import { createMeshAlpha } from './textures'
-
-const X0 = -CASE.w / 2
-const X1 = CASE.w / 2
-const Z0 = -CASE.d / 2
-const Z1 = CASE.d / 2
-const Y0 = CASE.feet
-const Y1 = CASE.h
-const T = CASE.wall
 
 const frontLed = ledMaterial('#bfe3ff', 2)
 const powerLed = ledMaterial('#ffffff', 3)
 
-/** Chasis de la torre: chapa, frontal perforado, techo con rejilla, cristal templado y cubierta de la fuente. */
+/** Chasis de la caja elegida (medidas reales): chapa, frontal, techo con rejilla, cristal templado y cubierta de la fuente. */
 export function Case() {
+  const rig = useRig()
+  const CASE = rig.case
+  const SHROUD_Y = rig.shroudY
+  const X0 = -CASE.w / 2
+  const X1 = CASE.w / 2
+  const Z0 = -CASE.d / 2
+  const Z1 = CASE.d / 2
+  const Y0 = CASE.feet
+  const Y1 = CASE.h
+  const T = CASE.wall
+  const meshFront = rig.parts.pcCase.front === 'malla'
   const reducedMotion = useReducedMotion()
   const glass = useRef<Group>(null)
 
@@ -80,7 +83,7 @@ export function Case() {
         <boxGeometry args={[T, Y1 - Y0, CASE.d]} />
       </mesh>
       {/* Bandeja de la placa base */}
-      <mesh position={[-9.95, (Y0 + Y1) / 2, 0]} material={mat.steelInner} receiveShadow>
+      <mesh position={[rig.boardX - 0.45, (Y0 + Y1) / 2, 0]} material={mat.steelInner} receiveShadow>
         <boxGeometry args={[0.1, Y1 - Y0 - 0.4, CASE.d - 0.4]} />
       </mesh>
 
@@ -96,7 +99,7 @@ export function Case() {
             <boxGeometry args={[w, h, 1]} />
           </mesh>
         ))}
-        <mesh position-z={-0.3} material={frontMesh}>
+        <mesh position-z={-0.3} material={meshFront ? frontMesh : mat.plastic}>
           <planeGeometry args={[CASE.w - 4, Y1 - Y0 - 4]} />
         </mesh>
         <mesh position={[X1 - 1, 0, 0.12]} material={frontLed}>
@@ -106,10 +109,10 @@ export function Case() {
 
       {/* Botón de encendido y puertos frontales en el techo */}
       <group position={[0, Y1, Z1 - 3.2]}>
-        <mesh position={[5.5, 0.15, 0]} material={mat.plastic}>
+        <mesh position={[X1 - 5, 0.15, 0]} material={mat.plastic}>
           <cylinderGeometry args={[0.85, 0.85, 0.3, 40]} />
         </mesh>
-        <mesh position={[5.5, 0.31, 0]} rotation-x={-Math.PI / 2} material={powerLed}>
+        <mesh position={[X1 - 5, 0.31, 0]} rotation-x={-Math.PI / 2} material={powerLed}>
           <ringGeometry args={[0.55, 0.65, 40]} />
         </mesh>
         {[-1.5, 0.3].map((x) => (
@@ -126,30 +129,31 @@ export function Case() {
       </group>
 
       {/* Tapas de las ranuras de expansión y hueco del panel trasero */}
-      {Array.from({ length: 7 }, (_, i) => (
-        <mesh key={i} position={[-3.6, 12.2 + i * 2.03, Z0 - 0.02]} material={mat.brushed}>
+      {rig.expansion.y.map((y) => (
+        <mesh key={y} position={[rig.expansion.x, y, Z0 - 0.02]} material={mat.brushed}>
           <boxGeometry args={[11, 1.6, 0.05]} />
         </mesh>
       ))}
-      <mesh position={[-8.2, 37, Z0 - 0.02]} material={mat.chip}>
+      <mesh position={[rig.boardX + 1.3, Y1 - 9, Z0 - 0.02]} material={mat.chip}>
         <boxGeometry args={[2.6, 14.5, 0.05]} />
       </mesh>
 
-      {/* Cubierta de la fuente con pasacables */}
-      <mesh position={[0.15, SHROUD_Y, 0]} material={mat.steel} castShadow receiveShadow>
-        <boxGeometry args={[CASE.w - 0.6, 0.2, CASE.d - 0.6]} />
-      </mesh>
-      <mesh position={[X1 - 0.5, (Y0 + SHROUD_Y) / 2, 9]} material={mat.steel} receiveShadow>
-        <boxGeometry args={[0.2, SHROUD_Y - Y0, 26.4]} />
-      </mesh>
-      {[
-        [5.5, 2],
-        [-6, 4.5],
-      ].map(([x, z]) => (
-        <mesh key={`${x}${z}`} position={[x, SHROUD_Y + 0.11, z]} rotation-x={-Math.PI / 2} material={mat.rubber}>
-          <circleGeometry args={[1.5, 32]} />
-        </mesh>
-      ))}
+      {/* Cubierta de la fuente con pasacables (deja hueco delante para los ventiladores) */}
+      {SHROUD_Y !== null && (
+        <group>
+          <mesh position={[0.15, SHROUD_Y, -2.05]} material={mat.steel} castShadow receiveShadow>
+            <boxGeometry args={[CASE.w - 0.6, 0.2, CASE.d - 4.4]} />
+          </mesh>
+          <mesh position={[X1 - 0.5, (Y0 + SHROUD_Y) / 2, -2.05]} material={mat.steel} receiveShadow>
+            <boxGeometry args={[0.2, SHROUD_Y - Y0, CASE.d - 4.4]} />
+          </mesh>
+          {rig.grommets.map(([x, z]) => (
+            <mesh key={`${x}${z}`} position={[x, SHROUD_Y + 0.11, z]} rotation-x={-Math.PI / 2} material={mat.rubber}>
+              <circleGeometry args={[1.5, 32]} />
+            </mesh>
+          ))}
+        </group>
+      )}
 
       {/* Cristal templado con serigrafía negra en el borde (se mueven juntos) */}
       <group ref={glass} position={[X1 - T / 2, (Y0 + Y1) / 2, 0]}>

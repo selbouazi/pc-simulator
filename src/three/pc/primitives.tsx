@@ -2,9 +2,9 @@ import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import type { Group, Material } from 'three'
 import { simClock } from '../simClock'
-import { BOARD } from './dims'
 import { useFrameGeometry } from './geometry'
 import { mat } from './materials'
+import { useRig } from './rigContext'
 
 interface BoardBoxProps {
   u: [number, number]
@@ -16,9 +16,10 @@ interface BoardBoxProps {
 
 /** Caja apoyada sobre la placa base, definida por sus rangos en u, v y h (cm). */
 export function BoardBox({ u, v, h, material, cast = true }: BoardBoxProps) {
+  const { bp } = useRig()
   return (
     <mesh
-      position={[BOARD.x + (h[0] + h[1]) / 2, (v[0] + v[1]) / 2, (u[0] + u[1]) / 2]}
+      position={bp((u[0] + u[1]) / 2, (v[0] + v[1]) / 2, (h[0] + h[1]) / 2)}
       material={material}
       castShadow={cast}
       receiveShadow
