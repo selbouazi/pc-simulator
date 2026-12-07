@@ -205,26 +205,30 @@ export const coolerLooks: Record<string, CoolerLook> = {
 
 // ---------------------------------------------------------------- memoria
 
+/** Modelo de cada kit: cada uno tiene su disipador (o ninguno) dibujado a mano en Ram.tsx. */
+export type RamModel = 'valueram' | 'crucial' | 'vengeance-lpx' | 'ripjaws-v' | 'fury-beast' | 'vengeance' | 'trident-z5'
+
 export interface RamLook {
-  /** Sin disipador: placa verde con los chips a la vista. */
-  bare?: boolean
+  model: RamModel
+  /** Color del disipador (o del circuito si va sin él). */
   spreader: string
+  /** Color de los detalles: logo, franja… */
   accent: string
-  top: 'plano' | 'dentado' | 'luz' | 'escalon'
+  /** Color de la barra de luz (kits RGB). */
   light?: string
 }
 
 export const ramLooks: Record<string, RamLook> = {
-  'ram-01': { bare: true, spreader: '#17402c', accent: '#0f1113', top: 'plano' },
-  'ram-02': { bare: true, spreader: '#17402c', accent: '#0f1113', top: 'plano' },
-  'ram-03': { spreader: '#121315', accent: '#e9c046', top: 'plano' },
-  'ram-04': { spreader: '#a51d24', accent: '#131416', top: 'dentado' },
-  'ram-05': { spreader: '#121315', accent: '#e9c046', top: 'plano' },
-  'ram-06': { spreader: '#18191c', accent: '#d12a2a', top: 'escalon' },
-  'ram-07': { spreader: '#18191c', accent: '#5b6068', top: 'escalon' },
-  'ram-08': { spreader: '#b9bec5', accent: '#141517', top: 'luz', light: '#a5b4fc' },
-  'ram-09': { spreader: '#b9bec5', accent: '#141517', top: 'luz', light: '#f0abfc' },
-  'ram-10': { spreader: '#18191c', accent: '#5b6068', top: 'escalon' },
+  'ram-01': { model: 'valueram', spreader: '#1d4d34', accent: '#d71920' },
+  'ram-02': { model: 'crucial', spreader: '#1d4d34', accent: '#0a5fa8' },
+  'ram-03': { model: 'vengeance-lpx', spreader: '#111214', accent: '#f2c230' },
+  'ram-04': { model: 'ripjaws-v', spreader: '#b3121c', accent: '#16171a' },
+  'ram-05': { model: 'vengeance-lpx', spreader: '#111214', accent: '#f2c230' },
+  'ram-06': { model: 'fury-beast', spreader: '#141517', accent: '#c7cbd1' },
+  'ram-07': { model: 'vengeance', spreader: '#141517', accent: '#f2c230' },
+  'ram-08': { model: 'trident-z5', spreader: '#c3c7cd', accent: '#17181b', light: '#a5b4fc' },
+  'ram-09': { model: 'trident-z5', spreader: '#c3c7cd', accent: '#17181b', light: '#f0abfc' },
+  'ram-10': { model: 'vengeance', spreader: '#141517', accent: '#f2c230' },
 }
 
 // ---------------------------------------------------------------- fuentes
