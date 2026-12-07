@@ -34,6 +34,24 @@ La idea es que todo sea un único objeto 3D que nunca se corta: la cámara se ac
   - si el sistema pide reducir el movimiento, la cámara salta de plano con un fundido en vez de volar.
 - **Sin WebGL2:** aparece un aviso claro y los textos siguen disponibles.
 
+## Catálogo de piezas y compatibilidad
+
+El siguiente paso del proyecto es que cada visitante monte su propio PC. La base ya está hecha, sin 3D:
+
+- **Catálogo** (`src/catalog/data/`): 10 CPUs, 12 placas base, 10 kits de RAM, 10 gráficas, 6 SSD, 10 fuentes, 10 disipadores, 5 ventiladores y 10 cajas, con modelos reales y cifras orientativas.
+- **Reglas de compatibilidad** (`src/catalog/compat.ts`), comprobadas en tres etapas: primero si las piezas entran, luego si el PC arranca y por último cuánto rinde. Cada problema tiene una gravedad: *no se monta*, *no arranca*, *funciona con límites* o *aviso*.
+- **Cálculos de la simulación** (`src/catalog/stats.ts`): consumo y consumo de la pared, velocidad y ancho de banda de la RAM, enlace PCIe de la gráfica y del SSD, calor frente a capacidad del disipador y flujo de aire de la caja. Son modelos simples y educativos, no predicen valores reales.
+- **Montajes de ejemplo** (`src/catalog/presets.ts`): el *Ejemplo A* usa la gráfica integrada y el *Ejemplo B* añade una tarjeta dedicada.
+
+Para verlo en la consola:
+
+```bash
+npm run comprobar   # informe de los ejemplos y de varios montajes con fallos
+npm test            # pruebas de las reglas
+```
+
+Las pruebas usan el ejecutor de tests que trae Node.js (versión 22.18 o superior), sin dependencias extra.
+
 ## Tecnologías
 
 | Parte | Elección |
@@ -51,7 +69,7 @@ El scroll usa ScrollTrigger sobre el scroll real del documento, y no un scroll s
 
 ## Ejecutar en local
 
-Necesitas Node.js 20 o superior.
+Necesitas Node.js 22.18 o superior.
 
 ```bash
 git clone https://github.com/selbouazi/pc-simulator.git
@@ -68,6 +86,8 @@ Abre la dirección que muestra la terminal (por defecto `http://localhost:5173`)
 | `npm run build` | Comprueba tipos y genera la web en `dist/` |
 | `npm run preview` | Sirve la versión generada |
 | `npm run lint` | Pasa el linter |
+| `npm test` | Pruebas del catálogo y de las reglas de compatibilidad |
+| `npm run comprobar` | Informe de compatibilidad de varios montajes |
 
 ## Desplegar en Vercel
 
@@ -79,6 +99,12 @@ Abre la dirección que muestra la terminal (por defecto `http://localhost:5173`)
 
 ```
 src/
+├── catalog/
+│   ├── data/          # Fichas de las piezas (CPUs, placas, RAM, gráficas, SSD, fuentes, disipadores, ventiladores, cajas)
+│   ├── types.ts       # Tipos de las fichas y de un PC montado
+│   ├── compat.ts      # Reglas de compatibilidad por etapas
+│   ├── stats.ts       # Consumo, memoria, PCIe, calor y flujo de aire
+│   └── presets.ts     # Montajes de ejemplo A y B
 ├── data/
 │   ├── scenes.ts      # Las 15 escenas: textos, plano de cámara, piezas y animaciones
 │   ├── parts.ts       # Piezas: nombre, función, dato curioso, analogía y escena a la que llevan
@@ -138,6 +164,8 @@ Las coordenadas 3D están en centímetros. La torre está centrada en el origen,
 
 1. ~~Esqueleto~~
 2. ~~PC y despiece (escenas 0, 1 y 2, cambio A/B animado)~~
+   - ~~2b. Catálogo de piezas y reglas de compatibilidad~~
+   - 2c. Montador: elegir piezas y modelos 3D que se ajustan a sus medidas
 3. Energía y arranque (escenas 3, 4 y 5)
 4. Programas y CPU (escenas 6, 7 y 8)
 5. Memoria y almacenamiento (escenas 9 y 10)
