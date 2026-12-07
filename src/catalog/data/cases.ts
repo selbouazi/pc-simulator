@@ -191,8 +191,8 @@ export const cases: PcCase[] = [
     front: 'malla',
     stockFans: [
       { fan: 'fan-16', position: 'frontal', direction: 'entrada' },
-      { fan: 'fan-16', position: 'frontal', direction: 'entrada' },
       { fan: 'fan-16', position: 'trasera', direction: 'salida' },
+      { fan: 'fan-16', position: 'techo', direction: 'salida' },
     ],
     fanSlots: [
       { position: 'frontal', sizes: [120, 140], count: 3 },
