@@ -1,7 +1,9 @@
 import { useFrame } from '@react-three/fiber'
-import { useMemo, useRef } from 'react'
+import { useMemo, useRef, type ReactNode } from 'react'
 import type { Group, Material } from 'three'
+import type { Vec3 } from '../../types'
 import { simClock } from '../simClock'
+import { ON_BOARD } from './dims'
 import { useFrameGeometry } from './geometry'
 import type { FanLook } from './looks'
 import { mat, paint } from './materials'
@@ -113,6 +115,15 @@ export function Fan({ size = 12, blades: bladeCount = 7, speed = 1.2, frame = tr
       <mesh position-z={depth * 0.41} material={look?.hubLight ? paint(look.hubLight, 0, 0, 1.4) : paint(look?.hub ?? '#20242a', 0.3, 0.4)}>
         <circleGeometry args={[hub * 0.85, 32]} />
       </mesh>
+    </group>
+  )
+}
+
+/** Algo plano sobre la cara de la placa (o sobre un disipador): se lee desde el cristal. Girado, se lee de abajo arriba. */
+export function OnBoard({ at, along = false, children }: { at: Vec3; along?: boolean; children: ReactNode }) {
+  return (
+    <group position={at} quaternion={ON_BOARD}>
+      <group rotation-z={along ? Math.PI / 2 : 0}>{children}</group>
     </group>
   )
 }

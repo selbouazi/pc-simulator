@@ -191,6 +191,16 @@ export const boardLooks: Record<string, BoardLook> = {
 
 // ---------------------------------------------------------------- disipadores
 
+/** Rótulo plano (logotipo serigrafiado o grabado). */
+export interface Badge {
+  text: string
+  color: string
+  font?: string
+  weight?: number
+  italic?: boolean
+  spacing?: number
+}
+
 export interface CoolerLook {
   fins: string
   /** Tapa superior de la torre. */
@@ -198,25 +208,52 @@ export interface CoolerLook {
   fan: FanLook
   /** Color de los tubos de calor (cobre, niquelados o pintados de negro en las Black Edition / Dark Rock). */
   pipes: string
+  /** Tubos de calor en U: cada uno asoma dos veces por arriba. */
+  pipeCount?: number
+  /**
+   * Remate de la torre: la última aleta niquelada con el logo grabado (Noctua), una tapa lisa (Hyper 212),
+   * tapas con estrías (Peerless Assassin) o una sola tapa facetada que cubre las dos torres (Dark Rock Pro).
+   */
+  top?: 'aleta' | 'lisa' | 'rayas' | 'facetas'
+  topText?: Badge
+  /** Grapas de alambre que sujetan los ventiladores. */
+  clips?: string
+  /** Bajo perfil: aletas radiales (de serie) o pila de aletas atravesada por tubos (Noctua NH-L9). */
+  low?: 'radial' | 'apilado'
+  /** Logo en el buje del ventilador (disipadores de serie). */
+  hubText?: Badge
   /** Bomba: con pantalla redonda (Kraken) o con ventilador del VRM (Liquid Freezer). */
   pump?: 'pantalla' | 'ventilador'
+  pumpText?: Badge
   /** Grosor del radiador (cm): el de la Liquid Freezer III es de 38 mm. */
   radiatorThickness?: number
   /** Disipador de serie de plástico (Wraith Stealth, Laminar). */
   shroud?: string
 }
 
+const NOCTUA_TEXT: Badge = { text: 'noctua', color: '#8a9098', font: 'Trebuchet MS, Verdana, sans-serif', weight: 700, spacing: 0.04 }
+
 export const coolerLooks: Record<string, CoolerLook> = {
-  'cool-01': { fins: '#2c2f34', cap: '#17181b', fan: { ...BLACK_FAN, bladeCount: 9 }, pipes: '#c07a45', shroud: '#202226' },
-  'cool-02': { fins: '#9aa1a9', cap: '#141517', fan: { ...BLACK_FAN, bladeCount: 7 }, pipes: '#c07a45', shroud: '#141517' },
-  'cool-03': { fins: '#c3c8ce', cap: '#c3c8ce', fan: NOCTUA_FAN, pipes: '#cfd3d8' },
-  'cool-04': { fins: '#1a1b1e', cap: '#0f1012', fan: BLACK_FAN, pipes: '#2b2d31' },
-  'cool-05': { fins: '#c3c8ce', cap: '#b8bec5', fan: NOCTUA_FAN, pipes: '#cfd3d8' },
-  'cool-06': { fins: '#c8ccd1', cap: '#1a1b1e', fan: BLACK_FAN, pipes: '#cfd3d8' },
-  'cool-07': { fins: '#c3c8ce', cap: '#c3c8ce', fan: NOCTUA_FAN, pipes: '#cfd3d8' },
-  'cool-08': { fins: '#141517', cap: '#2a2c30', fan: { ...NOCTUA_BLACK, bladeCount: 7 }, pipes: '#141517' },
-  'cool-09': { fins: '#141517', cap: '#141517', fan: BLACK_FAN, pipes: '#141517', pump: 'ventilador', radiatorThickness: 3.8 },
-  'cool-10': { fins: '#141517', cap: '#141517', fan: { ...BLACK_FAN, ring: '#c4b5fd', bladeCount: 9 }, pipes: '#141517', pump: 'pantalla' },
+  // Laminar RM1: carcasa negra redonda, aletas oscuras con núcleo de cobre y el logo de Intel en el buje.
+  'cool-01': { fins: '#2c2f34', cap: '#17181b', fan: { ...BLACK_FAN, bladeCount: 9 }, pipes: '#c07a45', shroud: '#202226', low: 'radial', hubText: { text: 'intel', color: '#e5e7eb', weight: 600 } },
+  // Wraith Stealth: aletas de aluminio en bruto bajo una carcasa negra; AMD en el buje.
+  'cool-02': { fins: '#9aa1a9', cap: '#141517', fan: { ...BLACK_FAN, bladeCount: 7 }, pipes: '#c07a45', shroud: '#141517', low: 'radial', hubText: { text: 'AMD', color: '#f4f4f5', weight: 800, italic: true } },
+  // NH-L9x65: pila de aletas paralela a la placa con dos tubos en U y un NF-A9x14 encima.
+  'cool-03': { fins: '#c3c8ce', cap: '#c3c8ce', fan: NOCTUA_FAN, pipes: '#cfd3d8', pipeCount: 2, low: 'apilado' },
+  // Hyper 212 Black Edition: todo negro, cuatro tubos y tapa cepillada con el logo.
+  'cool-04': { fins: '#1a1b1e', cap: '#0f1012', fan: BLACK_FAN, pipes: '#2b2d31', pipeCount: 4, top: 'lisa', topText: { text: 'COOLER MASTER', color: '#9ca3af', weight: 700, spacing: 0.08 }, clips: '#16171a' },
+  // NH-U12S: cinco tubos niquelados, logo grabado en la aleta de arriba y grapas de acero.
+  'cool-05': { fins: '#c3c8ce', cap: '#b8bec5', fan: NOCTUA_FAN, pipes: '#cfd3d8', pipeCount: 5, top: 'aleta', topText: NOCTUA_TEXT, clips: '#d1d5db' },
+  // Peerless Assassin 120 SE: aletas plateadas, seis tubos y dos tapas negras con estrías.
+  'cool-06': { fins: '#c8ccd1', cap: '#1a1b1e', fan: BLACK_FAN, pipes: '#cfd3d8', pipeCount: 6, top: 'rayas', topText: { text: 'Thermalright', color: '#d1d5db', weight: 700, italic: true }, clips: '#c8ccd1' },
+  // NH-D15: seis tubos, dos NF-A15 de 140 y el logo en cada torre.
+  'cool-07': { fins: '#c3c8ce', cap: '#c3c8ce', fan: NOCTUA_FAN, pipes: '#cfd3d8', pipeCount: 6, top: 'aleta', topText: NOCTUA_TEXT, clips: '#d1d5db' },
+  // Dark Rock Pro 5: todo negro, siete tubos y una tapa facetada que cubre las dos torres.
+  'cool-08': { fins: '#141517', cap: '#1d1f22', fan: { ...NOCTUA_BLACK, bladeCount: 7 }, pipes: '#141517', pipeCount: 7, top: 'facetas', topText: { text: 'be quiet!', color: '#c9ccd1', weight: 800 } },
+  // Liquid Freezer III 240: bomba cuadrada con ventilador para el VRM y radiador de 38 mm.
+  'cool-09': { fins: '#141517', cap: '#141517', fan: BLACK_FAN, pipes: '#141517', pump: 'ventilador', pumpText: { text: 'ARCTIC', color: '#e5e7eb', weight: 800, spacing: 0.1 }, radiatorThickness: 3.8 },
+  // Kraken Elite 360: bomba redonda con pantalla LCD y ventiladores F120 RGB Core.
+  'cool-10': { fins: '#141517', cap: '#141517', fan: { ...BLACK_FAN, ring: '#c4b5fd', bladeCount: 9 }, pipes: '#141517', pump: 'pantalla', pumpText: { text: 'NZXT', color: '#e5e7eb', weight: 800, spacing: 0.12 } },
 }
 
 // ---------------------------------------------------------------- memoria

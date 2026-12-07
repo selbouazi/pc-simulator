@@ -1,11 +1,10 @@
-import { useMemo, type ReactNode } from 'react'
+import { useMemo } from 'react'
 import { MeshStandardMaterial } from 'three'
-import type { Vec3 } from '../../types'
 import { BOARD_THICKNESS as T } from './boardLayout'
 import { Logo } from './cases/chassis'
 import { ON_BOARD } from './dims'
 import { mat, paint } from './materials'
-import { BoardBox } from './primitives'
+import { BoardBox, OnBoard } from './primitives'
 import { CPU_SPOT as CPU, type Rig } from './rig'
 import { useRig } from './rigContext'
 import { Scatter, type ScatterItem } from './Scatter'
@@ -46,15 +45,6 @@ function row(bp: Rig['bp'], from: [number, number], to: [number, number], count:
     const t = count === 1 ? 0 : i / (count - 1)
     return { position: bp(from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t, T + h / 2) }
   })
-}
-
-/** Algo plano sobre la cara de la placa (o sobre un disipador): se lee desde el cristal. Girado, se lee de abajo arriba. */
-function OnBoard({ at, along = false, children }: { at: Vec3; along?: boolean; children: ReactNode }) {
-  return (
-    <group position={at} quaternion={ON_BOARD}>
-      <group rotation-z={along ? Math.PI / 2 : 0}>{children}</group>
-    </group>
-  )
 }
 
 /** VRM más o menos poblado según la gama de la placa. */
