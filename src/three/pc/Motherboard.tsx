@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { MeshStandardMaterial } from 'three'
+import { Baked } from './Baked'
 import { BOARD_THICKNESS as T } from './boardLayout'
 import { Caps, Chip, Chokes, DimmSlot, Heatsink, PcieSlot, PinHeader, PowerHeader, RBox, RearPorts, SataPair, Socket, type SinkFinish } from './boardParts'
 import { Logo } from './cases/chassis'
@@ -138,8 +139,10 @@ export function Motherboard() {
   const white = paint('#e9e4d6', 0, 0.6)
   const sataPairs = Math.ceil(board.sataPorts / 2)
 
+  // Todo lo fijo de la placa se funde en pocas mallas; cambia de clave si cambia la placa o dónde va.
+  const bakeKey = `${board.id}|${bp(0, 0, 0).join()}`
   return (
-    <group>
+    <Baked key={bakeKey}>
       {/* PCB: canto y cara impresa */}
       <BoardBox u={[b.u0, b.u1]} v={[b.v0, b.v1]} h={[0, T]} material={mat.pcbBlack} />
       <mesh position={bp((b.u0 + b.u1) / 2, (b.v0 + b.v1) / 2, T + 0.002)} quaternion={ON_BOARD} material={pcbTop} receiveShadow>
@@ -318,6 +321,6 @@ export function Motherboard() {
           <cylinderGeometry args={[0.32, 0.32, 0.12, 16]} />
         </mesh>
       ))}
-    </group>
+    </Baked>
   )
 }
