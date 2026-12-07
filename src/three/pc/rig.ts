@@ -2,6 +2,7 @@ import { getCase, getCooler, getCpu, getFan, getGpu, getMotherboard, getPsu, get
 import type { Build, Cooler, Cpu, FanPosition, Gpu, Motherboard, PcCase, Psu, RamKit, Ssd } from '../../catalog/types.ts'
 import type { PartId } from '../../data/parts'
 import type { Vec3 } from '../../types'
+import { boardLooks, caseLooks, coolerLooks, fallbackFan, fanLooks, gpuLooks, psuLooks, ramLooks, type BoardLook, type CaseLook, type CoolerLook, type FanLook, type GpuLook, type PsuLook, type RamLook } from './looks'
 import { BOARD_REAR, BOARD_THICKNESS, BOARD_TOP, boardLayout, type BoardLayout } from './boardLayout'
 
 /**
@@ -64,6 +65,7 @@ export interface FanPlacement {
   ring: boolean
   direction: 'entrada' | 'salida'
   slot: FanPosition
+  look: FanLook
 }
 
 export interface Box {
@@ -76,6 +78,8 @@ export interface Box {
 }
 
 export interface Rig {
+  /** Aspecto de cada modelo elegido (looks.ts). */
+  looks: { pcCase: CaseLook; gpu: GpuLook | null; board: BoardLook; cooler: CoolerLook; ram: RamLook; psu: PsuLook }
   parts: { cpu: Cpu; board: Motherboard; ram: RamKit; gpu: Gpu | null; ssds: Ssd[]; psu: Psu; cooler: Cooler; pcCase: PcCase }
   case: { w: number; h: number; d: number; feet: number; wall: number }
   boardX: number
@@ -119,7 +123,7 @@ const FACING: Record<FanPosition, Vec3> = {
   lateral: [0, -Math.PI / 2, 0],
 }
 
-function gpuShape(gpu: Gpu, layout: BoardLayout): GpuShape {
+function gpuShape(gpu: Gpu, layout: BoardLayout, look: GpuLook | null): GpuShape {
   const length = gpu.length / 10
   const u0 = BOARD_REAR - 0.2
   const u1 = u0 + length
@@ -127,8 +131,8 @@ function gpuShape(gpu: Gpu, layout: BoardLayout): GpuShape {
   const ht = length <= 16 ? 7.5 : length >= 30 ? 13.4 : 12
   const pcbV = layout.pcie[0].v - 0.1
   const shroudV = pcbV - gpu.slots * SLOT_PITCH
-  const count = length <= 17 ? 1 : length <= 25 ? 2 : 3
-  const fanSize = Math.min(9.6, (length - 1.4) / count - 0.3, ht - hb - 0.8)
+  const count = look?.fans ?? (length <= 17 ? 1 : length <= 25 ? 2 : 3)
+  const fanSize = Math.min(look?.style === 'founders' ? 9 : 9.6, (length - 1.4) / count - 0.3, ht - hb - 0.8)
   const center = (u0 + u1) / 2
   const fanU = Array.from({ length: count }, (_, i) => center + (i - (count - 1) / 2) * (fanSize + 0.3))
   const kind = gpu.power.pin16 ? '16 pines' : gpu.power.pin8 > 0 ? '8 pines' : 'ninguno'
@@ -253,6 +257,7 @@ function placeFans(build: Build, w: number, h: number, d: number, boardX: number
       ring: mount.position === 'frontal',
       direction: mount.direction,
       slot: mount.position,
+      look: fanLooks[mount.fan] ?? fallbackFan,
     }
   })
 }
@@ -296,13 +301,13 @@ export function computeRig(build: Build): Rig {
     sata: sataDrives.map((ssd, i): { ssd: Ssd; position: Vec3 } => ({ ssd, position: [w / 2 - 6, sataBase + i * 0.8, d / 2 - 9] })),
   }
 
-  const gpuS = gpu ? gpuShape(gpu, layout) : null
+  const gpuS = gpu ? gpuShape(gpu, layout, gpuLooks[gpu.id] ?? null) : null
   const coolerBase = coolerShape(cooler, ramTop)
   const coolerS: CoolerShape = { ...coolerBase }
   if (cooler.type === 'liquida' && cooler.radiator) {
     const fanSize = (cooler.fans[0]?.size ?? 120) / 10
     const length = cooler.radiator / 10 + 3.4
-    const thickness = 2.7
+    const thickness = coolerLooks[cooler.id]?.radiatorThickness ?? 2.7
     const count = cooler.fans.reduce((sum, fan) => sum + fan.count, 0)
     const y = h - 0.4 - thickness / 2
     const zc = -d / 2 + 2.5 + length / 2
@@ -379,6 +384,14 @@ export function computeRig(build: Build): Rig {
   }
 
   return {
+    looks: {
+      pcCase: caseLooks[pcCase.id] ?? caseLooks['case-05'],
+      gpu: gpu ? (gpuLooks[gpu.id] ?? gpuLooks['gpu-06']) : null,
+      board: boardLooks[board.id] ?? boardLooks['mb-09'],
+      cooler: coolerLooks[cooler.id] ?? coolerLooks['cool-04'],
+      ram: ramLooks[ram.id] ?? ramLooks['ram-07'],
+      psu: psuLooks[psu.id] ?? psuLooks['psu-03'],
+    },
     parts: { cpu, board, ram, gpu, ssds, psu, cooler, pcCase },
     case: { w, h, d, feet: 0.8, wall: 0.15 },
     boardX,

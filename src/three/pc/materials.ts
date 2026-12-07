@@ -54,3 +54,22 @@ export const glassMaterial = new MeshPhysicalMaterial({
 /** Material emisivo para LEDs y difusores (el bloom los hace brillar). */
 export const ledMaterial = (color: string, intensity = 2.5) =>
   new MeshStandardMaterial({ color, emissive: color, emissiveIntensity: intensity, toneMapped: false })
+
+const painted = new Map<string, MeshStandardMaterial>()
+
+/**
+ * Material de un color concreto (acabados de cada modelo: gris de una placa, beis de Noctua…).
+ * Se guarda en caché: el mismo acabado se comparte entre todas las piezas que lo usan.
+ */
+export function paint(color: string, metalness = 0.4, roughness = 0.5, emissive = 0) {
+  const key = `${color}|${metalness}|${roughness}|${emissive}`
+  let material = painted.get(key)
+  if (!material) {
+    material =
+      emissive > 0
+        ? new MeshStandardMaterial({ color, emissive: color, emissiveIntensity: emissive, toneMapped: false })
+        : new MeshStandardMaterial({ color, metalness, roughness, side: DoubleSide })
+    painted.set(key, material)
+  }
+  return material
+}

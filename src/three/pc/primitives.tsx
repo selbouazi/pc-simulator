@@ -3,7 +3,8 @@ import { useMemo, useRef } from 'react'
 import type { Group, Material } from 'three'
 import { simClock } from '../simClock'
 import { useFrameGeometry } from './geometry'
-import { mat } from './materials'
+import type { FanLook } from './looks'
+import { mat, paint } from './materials'
 import { useRig } from './rigContext'
 
 interface BoardBoxProps {
@@ -36,13 +37,18 @@ interface FanProps {
   speed?: number
   frame?: boolean
   bladeMaterial?: Material
+  /** Acabado del modelo concreto: colores, número de aspas y aro de luz. */
+  look?: FanLook
 }
 
 /**
  * Ventilador axial con marco, aspas inclinadas, buje y brazos del motor.
  * Modelado mirando a +Z; gira con el reloj de la simulación (respeta la pausa).
  */
-export function Fan({ size = 12, blades = 7, speed = 1.2, frame = true, bladeMaterial = mat.fanBlade }: FanProps) {
+export function Fan({ size = 12, blades: bladeCount = 7, speed = 1.2, frame = true, bladeMaterial, look }: FanProps) {
+  const blades = look?.bladeCount ?? bladeCount
+  const frameMaterial = look ? paint(look.frame, 0.05, 0.6) : mat.fanFrame
+  const bladesMaterial = bladeMaterial ?? (look ? paint(look.blades, 0, look.ring ? 0.3 : 0.55) : mat.fanBlade)
   const rotor = useRef<Group>(null)
   const depth = size * 0.21
   const radius = size * 0.47
@@ -57,26 +63,31 @@ export function Fan({ size = 12, blades = 7, speed = 1.2, frame = true, bladeMat
   const bladeLength = radius - hub - 0.15
   return (
     <group>
-      {frame && <mesh geometry={frameGeometry} material={mat.fanFrame} castShadow receiveShadow />}
+      {frame && <mesh geometry={frameGeometry} material={frameMaterial} castShadow receiveShadow />}
       {/* Brazos del motor en la cara trasera */}
       {frame &&
         [0, 1, 2, 3].map((i) => (
-          <mesh key={i} rotation-z={(i / 4) * Math.PI * 2 + Math.PI / 4} position-z={-depth / 2 + 0.15} material={mat.fanFrame}>
+          <mesh key={i} rotation-z={(i / 4) * Math.PI * 2 + Math.PI / 4} position-z={-depth / 2 + 0.15} material={frameMaterial}>
             <boxGeometry args={[size * 0.98, 0.35, 0.3]} />
           </mesh>
         ))}
       <group ref={rotor}>
-        <mesh rotation-x={Math.PI / 2} material={mat.fanFrame}>
+        <mesh rotation-x={Math.PI / 2} material={frameMaterial}>
           <cylinderGeometry args={[hub, hub, depth * 0.8, 40]} />
         </mesh>
         {angles.map((angle) => (
           <group key={angle} rotation-z={angle}>
-            <mesh position={[hub + bladeLength / 2, 0, 0]} rotation={[0.55, 0, 0.1]} material={bladeMaterial} castShadow>
+            <mesh position={[hub + bladeLength / 2, 0, 0]} rotation={[0.55, 0, 0.1]} material={bladesMaterial} castShadow>
               <boxGeometry args={[bladeLength, size * 0.22, 0.09]} />
             </mesh>
           </group>
         ))}
       </group>
+      {frame && look?.ring && (
+        <mesh position-z={depth / 2 + 0.02} material={paint(look.ring, 0, 0, 1.6)}>
+          <ringGeometry args={[radius - 0.15, radius + 0.05, 64]} />
+        </mesh>
+      )}
       {/* Pegatina del buje */}
       <mesh position-z={depth * 0.41}>
         <circleGeometry args={[hub * 0.85, 32]} />
