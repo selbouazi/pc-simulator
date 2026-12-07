@@ -1,6 +1,6 @@
 import { RoundedBox } from '@react-three/drei'
 import { useMemo, type ReactNode } from 'react'
-import { DoubleSide, ExtrudeGeometry, MeshStandardMaterial, Path, Shape, type Material } from 'three'
+import { CanvasTexture, DoubleSide, ExtrudeGeometry, MeshStandardMaterial, Path, SRGBColorSpace, Shape, type Material } from 'three'
 import type { Vec3 } from '../../../types'
 import { mat, paint } from '../materials'
 import { createFanGrillAlpha } from '../textures'
@@ -317,4 +317,104 @@ export function FrontPanel({
 /** Tira de luz (LED difuso). */
 export function LightStrip({ size, color, position, rotation, intensity = 2 }: { size: Vec3; color: string; position: Vec3; rotation?: Vec3; intensity?: number }) {
   return <Rounded args={size} radius={Math.min(...size) * 0.45} position={position} rotation={rotation} material={paint(color, 0, 0, intensity)} cast={false} />
+}
+
+/**
+ * Logotipo o rótulo de la marca dibujado en una textura (con las fuentes del sistema, sin descargar nada).
+ * Plano de `width` cm de ancho mirando a +Z; el alto sale de la proporción del texto.
+ */
+export function Logo({
+  text,
+  width,
+  color = '#e5e7eb',
+  weight = 700,
+  font = 'Arial, Helvetica, sans-serif',
+  spacing = 0,
+  italic = false,
+  glow = 0,
+  position,
+  rotation,
+}: {
+  text: string
+  width: number
+  color?: string
+  weight?: number
+  font?: string
+  /** Separación entre letras, en fracción del alto. */
+  spacing?: number
+  italic?: boolean
+  /** Brillo propio (logotipos iluminados). */
+  glow?: number
+  position?: Vec3
+  rotation?: Vec3
+}) {
+  const { material, aspect } = useMemo(() => {
+    const size = 96
+    const canvas = document.createElement('canvas')
+    const ctx = canvas.getContext('2d') as CanvasRenderingContext2D
+    const style = `${italic ? 'italic ' : ''}${weight} ${size}px ${font}`
+    ctx.font = style
+    const gap = spacing * size
+    const chars = [...text]
+    const textW = chars.reduce((sum, ch) => sum + ctx.measureText(ch).width, 0) + gap * (chars.length - 1)
+    canvas.width = Math.ceil(textW + size * 0.2)
+    canvas.height = Math.ceil(size * 1.25)
+    ctx.font = style
+    ctx.fillStyle = '#ffffff'
+    ctx.textBaseline = 'middle'
+    let x = size * 0.1
+    for (const ch of chars) {
+      ctx.fillText(ch, x, canvas.height / 2)
+      x += ctx.measureText(ch).width + gap
+    }
+    const map = new CanvasTexture(canvas)
+    map.colorSpace = SRGBColorSpace
+    map.anisotropy = 4
+    const m = new MeshStandardMaterial({ color, alphaMap: map, transparent: true, depthWrite: false, metalness: 0.3, roughness: 0.45, emissive: color, emissiveIntensity: glow, polygonOffset: true, polygonOffsetFactor: -2 })
+    return { material: m, aspect: canvas.height / canvas.width }
+  }, [text, color, weight, font, spacing, italic, glow])
+  return (
+    <mesh position={position} rotation={rotation} material={material}>
+      <planeGeometry args={[width, width * aspect]} />
+    </mesh>
+  )
+}
+
+/** Jaula de discos de 3,5″ con sus bandejas (bajo la cubierta, delante). */
+export function DriveCage({ position, trays, material }: { position: Vec3; trays: number; material: Material }) {
+  const h = trays * 3 + 0.6
+  return (
+    <group position={position}>
+      {[-1, 1].map((s) => (
+        <mesh key={s} position={[s * 5.4, h / 2, 0]} material={material}>
+          <boxGeometry args={[0.1, h, 14.5]} />
+        </mesh>
+      ))}
+      <mesh position={[0, h, 0]} material={material}>
+        <boxGeometry args={[10.9, 0.1, 14.5]} />
+      </mesh>
+      {Array.from({ length: trays }, (_, i) => (
+        <group key={i} position={[0, 0.5 + i * 3 + 1.3, 0]}>
+          <Rounded args={[10.6, 2.6, 14.6]} radius={0.15} material={paint('#1b1c1f', 0.1, 0.7)} />
+          <Rounded args={[8, 1, 0.3]} radius={0.12} position={[0, 0, 7.4]} material={paint('#26272b', 0.1, 0.6)} />
+        </group>
+      ))}
+    </group>
+  )
+}
+
+/** Fila de ganchos de chapa para atar cables (a lo largo de la bandeja). */
+export function CableHooks({ from, to, count, x }: { from: Vec3; to: Vec3; count: number; x: number }) {
+  return (
+    <group>
+      {Array.from({ length: count }, (_, i) => {
+        const t = count === 1 ? 0.5 : i / (count - 1)
+        return (
+          <mesh key={i} position={[x, from[1] + (to[1] - from[1]) * t, from[2] + (to[2] - from[2]) * t]} material={mat.brushed}>
+            <torusGeometry args={[0.35, 0.07, 6, 12, Math.PI]} />
+          </mesh>
+        )
+      })}
+    </group>
+  )
 }

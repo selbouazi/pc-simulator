@@ -8,6 +8,22 @@ import { ExpansionSlots, FanGrill, Hole, Perforated, Plate, Rounded, ThumbScrew,
 import { useSidePanel } from './chassisHooks'
 import { fadingPerforated, followFade, followGlass, type Pattern } from './chassisMaterials'
 
+/** Cubierta de la fuente de cada modelo. */
+export interface ShroudSpec {
+  /** Hueco que deja delante para ventiladores o radiador (cm). */
+  frontCut: number
+  /** Pasacables de la tapa: x desde la bandeja (cm), posición a lo largo (0 detrás, 1 delante), ancho y largo. */
+  cutouts?: { x: number; at: number; w: number; l: number; rubber?: boolean }[]
+  /** Rejilla sobre la fuente. */
+  vent?: Pattern
+  /** Ranuras en su lateral. */
+  sideVent?: boolean
+  /** Pared delantera: con agujeros, lisa o sin pared (abierta hacia las jaulas de discos). */
+  frontWall?: Pattern | 'liso' | 'abierta'
+  /** Ventana de metacrilato en el lateral para ver la fuente (7000D). */
+  psuWindow?: boolean
+}
+
 export interface ShellConfig {
   body: Material
   /** Color de la chapa (para las rejillas). */
@@ -20,7 +36,9 @@ export interface ShellConfig {
   rearVerticalSlots?: number
   /** Pasacables de la bandeja: con goma o huecos sin más. */
   rubberGrommets?: boolean
-  shroud: { frontCut: number; vent?: Pattern; sideVent?: boolean }
+  shroud: ShroudSpec
+  /** Franja de chapa abajo del lateral (el cristal no llega al suelo): alto en cm y, si la lleva, su rejilla. */
+  band?: { height: number; pattern?: Pattern }
   /** Cristal propio (tintado) o el templado normal. */
   glass?: MeshPhysicalMaterial
   /** Tornillos del lateral: dos en el canto trasero o uno en cada esquina (paneles de metacrilato). */
@@ -76,7 +94,7 @@ export function Shell(config: ShellConfig) {
   const rearFan = rig.fans.find((fan) => fan.slot === 'trasera')
   const fanPos: Vec3 = rearFan ? rearFan.position : [rig.boardX + 8.7, h - 10, Z0]
   const fanSize = rearFan ? rearFan.size : 12
-  const ioY = h - 10.2
+  const ioY = rig.bp(0, rig.board.v1)[1] - 8.2
   const ioX = rig.boardX + 2.2
   const ex = rig.expansion
   const exTop = ex.y[0] ?? h / 2
@@ -111,6 +129,14 @@ export function Shell(config: ShellConfig) {
   const shroudEnd = ZF - sh.frontCut
   const shroudL = shroudEnd - (Z0 + 0.15)
   const shroudZ = (Z0 + 0.15 + shroudEnd) / 2
+  const cutouts = sh.cutouts ?? [{ x: 3.6, at: 0.3, w: 5, l: 2.2 }]
+  const cutZ0 = (at: number) => Z0 + 0.15 + at * shroudL
+  const frontWall = sh.frontWall ?? 'redondos'
+
+  // ---- lateral: el cristal puede empezar por encima de una franja de chapa
+  const band = config.band?.height ?? 0
+  const glassH = H - band - 0.3
+  const glassY = band / 2
 
   return (
     <group>
@@ -199,21 +225,36 @@ export function Shell(config: ShellConfig) {
         <group>
           <Plate
             size={[w - 0.3, shroudL]}
-            holes={[{ x: rig.boardX + 3 - 0.0, y: -(Z0 + 14 - shroudZ), w: 5, h: 2.2, r: 0.6 }]}
+            holes={cutouts.map((c) => ({ x: X0 + c.x - 0.05, y: -(cutZ0(c.at) - shroudZ), w: c.w, h: c.l, r: Math.min(0.6, c.l / 2 - 0.05) }))}
             thickness={0.12}
             material={body}
             position={[0.05, shroudY, shroudZ]}
             rotation={[-Math.PI / 2, 0, 0]}
           />
-          {sh.vent && <Perforated size={[w - 4, Math.min(10, shroudL * 0.3)]} kind={sh.vent} color="#050506" position={[0.5, shroudY + 0.07, shroudEnd - Math.min(10, shroudL * 0.3) / 2 - 1]} rotation={[-Math.PI / 2, 0, 0]} />}
+          {cutouts
+            .filter((c) => c.rubber)
+            .map((c) => (
+              <Hole key={`${c.x}${c.at}`} size={[c.w, c.l]} position={[X0 + c.x, shroudY + 0.07, cutZ0(c.at)]} rotation={[-Math.PI / 2, 0, 0]} rubber />
+            ))}
+          {sh.vent && <Perforated size={[w * 0.5, Math.min(10, shroudL * 0.3)]} kind={sh.vent} color="#050506" position={[(psu.x0 + psu.x1) / 2, shroudY + 0.07, Z0 + 1 + Math.min(10, shroudL * 0.3) / 2]} rotation={[-Math.PI / 2, 0, 0]} />}
           <mesh position={[X1 - 0.6, (Y0 + shroudY) / 2, shroudZ]} material={body} castShadow receiveShadow>
             <boxGeometry args={[0.12, shroudY - Y0, shroudL]} />
           </mesh>
           {sh.sideVent && <Perforated size={[8, (shroudY - Y0) * 0.55]} kind="ranuras" color="#050506" position={[X1 - 0.53, (Y0 + shroudY) / 2, shroudEnd - 6]} rotation={[0, Math.PI / 2, 0]} />}
-          <mesh position={[0.05, (Y0 + shroudY) / 2, shroudEnd]} material={body}>
-            <boxGeometry args={[w - 0.3, shroudY - Y0, 0.12]} />
-          </mesh>
-          <Perforated size={[w - 4, (shroudY - Y0) * 0.6]} kind="redondos" color="#050506" position={[0.05, (Y0 + shroudY) / 2, shroudEnd + 0.07]} />
+          {sh.psuWindow && (
+            <mesh position={[X1 - 0.52, (Y0 + shroudY) / 2 + 0.2, Z0 + 1 + (psu.z1 - psu.z0) / 2]} rotation-y={Math.PI / 2}>
+              <planeGeometry args={[psu.z1 - psu.z0 - 1, (shroudY - Y0) * 0.6]} />
+              <meshStandardMaterial color="#0a0b0d" transparent opacity={0.35} roughness={0.05} metalness={0.2} />
+            </mesh>
+          )}
+          {frontWall !== 'abierta' && (
+            <mesh position={[0.05, (Y0 + shroudY) / 2, shroudEnd]} material={body}>
+              <boxGeometry args={[w - 0.3, shroudY - Y0, 0.12]} />
+            </mesh>
+          )}
+          {frontWall !== 'abierta' && frontWall !== 'liso' && (
+            <Perforated size={[w - 4, (shroudY - Y0) * 0.6]} kind={frontWall} color="#050506" position={[0.05, (Y0 + shroudY) / 2, shroudEnd + 0.07]} />
+          )}
         </group>
       )}
 
@@ -228,14 +269,14 @@ export function Shell(config: ShellConfig) {
           </group>
         ) : (
           <group>
-            <mesh material={ownGlass ?? glassMaterial} renderOrder={10}>
-              <boxGeometry args={[0.4, H - 0.3, L - 0.3]} />
+            <mesh position-y={glassY} material={ownGlass ?? glassMaterial} renderOrder={10}>
+              <boxGeometry args={[0.4, glassH, L - 0.3]} />
             </mesh>
             {[
-              [H / 2 - 0.95, 0, 1.6, L - 0.3],
-              [-H / 2 + 0.95, 0, 1.6, L - 0.3],
-              [0, L / 2 - 0.95, H - 0.3, 1.6],
-              [0, -L / 2 + 0.95, H - 0.3, 1.6],
+              [glassY + glassH / 2 - 0.95, 0, 1.6, L - 0.3],
+              [glassY - glassH / 2 + 0.95, 0, 1.6, L - 0.3],
+              [glassY, L / 2 - 0.95, glassH, 1.6],
+              [glassY, -L / 2 + 0.95, glassH, 1.6],
             ].map(([y, z, sy, sz]) => (
               <mesh key={`${y}${z}`} position={[0.21, y, z]} material={paint('#050506', 0.2, 0.3)}>
                 <boxGeometry args={[0.02, sy, sz]} />
@@ -243,14 +284,26 @@ export function Shell(config: ShellConfig) {
             ))}
           </group>
         )}
+        {band > 0 && (
+          <group position-y={-H / 2 + band / 2}>
+            {config.band?.pattern ? (
+              <group>
+                <Plate size={[L - 0.3, band - 0.2]} holes={[{ x: 0, y: 0, w: L - 2.4, h: band - 1.6, r: 0.3 }]} thickness={0.12} material={body} rotation={[0, Math.PI / 2, 0]} />
+                <Perforated size={[L - 2.4, band - 1.6]} kind={config.band.pattern} color={config.bodyColor} position-x={-0.02} rotation={[0, Math.PI / 2, 0]} />
+              </group>
+            ) : (
+              <Rounded args={[0.14, band - 0.2, L - 0.3]} radius={0.05} material={body} />
+            )}
+          </group>
+        )}
         {config.glassScrews === 'esquinas'
           ? [
-              [H / 2 - 1, L / 2 - 1],
-              [H / 2 - 1, -L / 2 + 1],
-              [-H / 2 + 1, L / 2 - 1],
-              [-H / 2 + 1, -L / 2 + 1],
+              [glassY + glassH / 2 - 1, L / 2 - 1],
+              [glassY + glassH / 2 - 1, -L / 2 + 1],
+              [glassY - glassH / 2 + 1, L / 2 - 1],
+              [glassY - glassH / 2 + 1, -L / 2 + 1],
             ].map(([y, z]) => <ThumbScrew key={`${y}${z}`} position={[0.22, y, z]} rotation={[0, 0, -Math.PI / 2]} />)
-          : config.glassScrews && [-H * 0.3, H * 0.3].map((y) => <ThumbScrew key={y} position={[0.22, y, -L / 2 + 0.95]} rotation={[0, 0, -Math.PI / 2]} />)}
+          : config.glassScrews && [glassY - glassH * 0.3, glassY + glassH * 0.3].map((y) => <ThumbScrew key={y} position={[0.22, y, -L / 2 + 0.95]} rotation={[0, 0, -Math.PI / 2]} />)}
       </group>
 
       {config.children}
