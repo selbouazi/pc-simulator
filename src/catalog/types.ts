@@ -142,6 +142,8 @@ export interface Fan {
   size: number
   rpm: number
   cfm: number
+  /** Ventilador que solo viene de serie con esa caja (no se vende suelto en el montador). */
+  caseId?: string
 }
 
 export type FanPosition = 'frontal' | 'techo' | 'trasera' | 'inferior' | 'lateral'
@@ -167,7 +169,8 @@ export interface PcCase {
   radiatorMax: number
   expansionSlots: number
   front: 'malla' | 'cerrado'
-  includedFans: { size: number; count: number }[]
+  /** Ventiladores que trae montados de fábrica (se ponen solos al elegir la caja). */
+  stockFans: { fan: string; position: FanPosition; direction: FanDirection }[]
   fanSlots: CaseSlot[]
 }
 

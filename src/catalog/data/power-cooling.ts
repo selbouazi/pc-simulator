@@ -38,4 +38,17 @@ export const fans: Fan[] = [
   { id: 'fan-03', name: 'Noctua NF-A12x25 PWM', size: 120, rpm: 2000, cfm: 60 },
   { id: 'fan-04', name: 'Noctua NF-A14 PWM', size: 140, rpm: 1500, cfm: 82 },
   { id: 'fan-05', name: 'Thermalright TL-C12C', size: 120, rpm: 1550, cfm: 66 },
+  // De serie con las cajas del catálogo.
+  { id: 'fan-06', name: 'Cooler Master SickleFlow 120 (de serie)', size: 120, rpm: 1800, cfm: 62, caseId: 'case-01' },
+  { id: 'fan-07', name: 'Cooler Master 120 mm (de serie)', size: 120, rpm: 1200, cfm: 44, caseId: 'case-02' },
+  { id: 'fan-08', name: 'Fractal Dynamic X2 GP-14 (de serie)', size: 140, rpm: 1000, cfm: 69, caseId: 'case-03' },
+  { id: 'fan-09', name: 'Fractal Dynamic X2 GP-12 (de serie)', size: 120, rpm: 1200, cfm: 52, caseId: 'case-03' },
+  { id: 'fan-10', name: 'Fractal Aspect 14 PWM (de serie)', size: 140, rpm: 1700, cfm: 68, caseId: 'case-04' },
+  { id: 'fan-11', name: 'Corsair AirGuide 120 (de serie)', size: 120, rpm: 1100, cfm: 47, caseId: 'case-05' },
+  { id: 'fan-12', name: 'NZXT F120Q (de serie)', size: 120, rpm: 1350, cfm: 49, caseId: 'case-06' },
+  { id: 'fan-13', name: 'Lian Li 160 mm ARGB (de serie)', size: 160, rpm: 1400, cfm: 98, caseId: 'case-07' },
+  { id: 'fan-14', name: 'Lian Li 140 mm PWM (de serie)', size: 140, rpm: 1400, cfm: 70, caseId: 'case-07' },
+  { id: 'fan-15', name: 'Phanteks 120 mm D-RGB (de serie)', size: 120, rpm: 1500, cfm: 55, caseId: 'case-08' },
+  { id: 'fan-16', name: 'be quiet! Pure Wings 2 140 (de serie)', size: 140, rpm: 1000, cfm: 61, caseId: 'case-09' },
+  { id: 'fan-17', name: 'Corsair AirGuide 140 (de serie)', size: 140, rpm: 1050, cfm: 66, caseId: 'case-10' },
 ]

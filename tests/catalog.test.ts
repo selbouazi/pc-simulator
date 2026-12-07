@@ -34,7 +34,18 @@ const issue = (report: Report, rule: string) => report.issues.find((item) => ite
 describe('catálogo', () => {
   it('tiene el número de piezas previsto', () => {
     const counts = Object.fromEntries(Object.entries(catalog).map(([key, list]) => [key, list.length]))
-    assert.deepEqual(counts, { cpus: 10, motherboards: 12, ramKits: 10, gpus: 10, ssds: 6, psus: 10, coolers: 10, fans: 5, cases: 10 })
+    assert.deepEqual(counts, { cpus: 10, motherboards: 12, ramKits: 10, gpus: 10, ssds: 6, psus: 10, coolers: 10, fans: 17, cases: 10 })
+  })
+
+  it('los ventiladores de serie de cada caja existen y caben en sus huecos', () => {
+    for (const pcCase of catalog.cases) {
+      for (const stock of pcCase.stockFans) {
+        const fan = catalog.fans.find((item) => item.id === stock.fan)
+        assert.ok(fan, `${pcCase.name}: no existe ${stock.fan}`)
+        const slot = pcCase.fanSlots.find((item) => item.position === stock.position)
+        assert.ok(slot?.sizes.includes(fan.size), `${pcCase.name}: ${fan.name} no cabe en ${stock.position}`)
+      }
+    }
   })
 
   it('no repite identificadores', () => {

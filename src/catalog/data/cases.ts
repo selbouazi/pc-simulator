@@ -19,7 +19,10 @@ export const cases: PcCase[] = [
     radiatorMax: 280,
     expansionSlots: 3,
     front: 'malla',
-    includedFans: [{ size: 120, count: 2 }],
+    stockFans: [
+      { fan: 'fan-06', position: 'techo', direction: 'salida' },
+      { fan: 'fan-06', position: 'techo', direction: 'salida' },
+    ],
     fanSlots: [
       { position: 'inferior', sizes: [120, 140], count: 2 },
       { position: 'techo', sizes: [120, 140], count: 2 },
@@ -38,7 +41,7 @@ export const cases: PcCase[] = [
     radiatorMax: 120,
     expansionSlots: 4,
     front: 'malla',
-    includedFans: [{ size: 120, count: 1 }],
+    stockFans: [{ fan: 'fan-07', position: 'trasera', direction: 'salida' }],
     fanSlots: [
       { position: 'frontal', sizes: [120], count: 2 },
       { position: 'techo', sizes: [120], count: 2 },
@@ -57,7 +60,11 @@ export const cases: PcCase[] = [
     radiatorMax: 360,
     expansionSlots: 7,
     front: 'malla',
-    includedFans: [{ size: 140, count: 3 }],
+    stockFans: [
+      { fan: 'fan-08', position: 'frontal', direction: 'entrada' },
+      { fan: 'fan-08', position: 'frontal', direction: 'entrada' },
+      { fan: 'fan-09', position: 'trasera', direction: 'salida' },
+    ],
     fanSlots: [
       { position: 'frontal', sizes: [120, 140], count: 3 },
       { position: 'techo', sizes: [120, 140], count: 2 },
@@ -76,7 +83,10 @@ export const cases: PcCase[] = [
     radiatorMax: 360,
     expansionSlots: 7,
     front: 'malla',
-    includedFans: [{ size: 140, count: 2 }],
+    stockFans: [
+      { fan: 'fan-10', position: 'frontal', direction: 'entrada' },
+      { fan: 'fan-10', position: 'frontal', direction: 'entrada' },
+    ],
     fanSlots: [
       { position: 'frontal', sizes: [120, 140], count: 3 },
       { position: 'techo', sizes: [120, 140], count: 3 },
@@ -95,7 +105,10 @@ export const cases: PcCase[] = [
     radiatorMax: 360,
     expansionSlots: 7,
     front: 'malla',
-    includedFans: [{ size: 120, count: 2 }],
+    stockFans: [
+      { fan: 'fan-11', position: 'frontal', direction: 'entrada' },
+      { fan: 'fan-11', position: 'trasera', direction: 'salida' },
+    ],
     fanSlots: MID_TOWER_SLOTS,
   },
   {
@@ -110,7 +123,10 @@ export const cases: PcCase[] = [
     radiatorMax: 280,
     expansionSlots: 7,
     front: 'malla',
-    includedFans: [{ size: 120, count: 2 }],
+    stockFans: [
+      { fan: 'fan-12', position: 'frontal', direction: 'entrada' },
+      { fan: 'fan-12', position: 'trasera', direction: 'salida' },
+    ],
     fanSlots: [
       { position: 'frontal', sizes: [120, 140], count: 2 },
       { position: 'techo', sizes: [120, 140], count: 2 },
@@ -130,9 +146,10 @@ export const cases: PcCase[] = [
     radiatorMax: 360,
     expansionSlots: 7,
     front: 'malla',
-    includedFans: [
-      { size: 160, count: 2 },
-      { size: 140, count: 1 },
+    stockFans: [
+      { fan: 'fan-13', position: 'frontal', direction: 'entrada' },
+      { fan: 'fan-13', position: 'frontal', direction: 'entrada' },
+      { fan: 'fan-14', position: 'trasera', direction: 'salida' },
     ],
     fanSlots: [
       { position: 'frontal', sizes: [120, 140, 160], count: 2 },
@@ -153,7 +170,11 @@ export const cases: PcCase[] = [
     radiatorMax: 360,
     expansionSlots: 7,
     front: 'malla',
-    includedFans: [{ size: 120, count: 4 }],
+    stockFans: [
+      { fan: 'fan-15', position: 'frontal', direction: 'entrada' },
+      { fan: 'fan-15', position: 'frontal', direction: 'entrada' },
+      { fan: 'fan-15', position: 'frontal', direction: 'entrada' },
+    ],
     fanSlots: MID_TOWER_SLOTS,
   },
   {
@@ -168,7 +189,11 @@ export const cases: PcCase[] = [
     radiatorMax: 360,
     expansionSlots: 7,
     front: 'malla',
-    includedFans: [{ size: 140, count: 3 }],
+    stockFans: [
+      { fan: 'fan-16', position: 'frontal', direction: 'entrada' },
+      { fan: 'fan-16', position: 'frontal', direction: 'entrada' },
+      { fan: 'fan-16', position: 'trasera', direction: 'salida' },
+    ],
     fanSlots: [
       { position: 'frontal', sizes: [120, 140], count: 3 },
       { position: 'techo', sizes: [120, 140], count: 3 },
@@ -187,7 +212,11 @@ export const cases: PcCase[] = [
     radiatorMax: 420,
     expansionSlots: 8,
     front: 'malla',
-    includedFans: [{ size: 140, count: 3 }],
+    stockFans: [
+      { fan: 'fan-17', position: 'frontal', direction: 'entrada' },
+      { fan: 'fan-17', position: 'frontal', direction: 'entrada' },
+      { fan: 'fan-17', position: 'trasera', direction: 'salida' },
+    ],
     fanSlots: [
       { position: 'frontal', sizes: [120, 140], count: 3 },
       { position: 'techo', sizes: [120, 140], count: 3 },

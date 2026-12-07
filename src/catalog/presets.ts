@@ -14,9 +14,10 @@ export const presets = {
     psu: 'psu-01',
     cooler: 'cool-04',
     pcCase: 'case-05',
+    // Los dos AirGuide que trae la 4000D.
     fans: [
-      { fan: 'fan-01', position: 'frontal', direction: 'entrada', speed: 60 },
-      { fan: 'fan-01', position: 'trasera', direction: 'salida', speed: 60 },
+      { fan: 'fan-11', position: 'frontal', direction: 'entrada', speed: 60 },
+      { fan: 'fan-11', position: 'trasera', direction: 'salida', speed: 60 },
     ],
     memoryProfile: false,
     biosUpdated: true,
@@ -31,9 +32,9 @@ export const presets = {
     cooler: 'cool-04',
     pcCase: 'case-05',
     fans: [
+      { fan: 'fan-11', position: 'frontal', direction: 'entrada', speed: 70 },
       { fan: 'fan-01', position: 'frontal', direction: 'entrada', speed: 70 },
-      { fan: 'fan-01', position: 'frontal', direction: 'entrada', speed: 70 },
-      { fan: 'fan-01', position: 'trasera', direction: 'salida', speed: 70 },
+      { fan: 'fan-11', position: 'trasera', direction: 'salida', speed: 70 },
     ],
     memoryProfile: true,
     biosUpdated: true,

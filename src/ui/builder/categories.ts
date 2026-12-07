@@ -1,4 +1,4 @@
-import { catalog } from '../../catalog/index.ts'
+import { catalog, getCase } from '../../catalog/index.ts'
 import type { Build } from '../../catalog/types.ts'
 
 /** Una categoría del catálogo tal como se muestra en el montador. */
@@ -114,6 +114,7 @@ export const categories: Category[] = [
       specs: `${pcCase.type} · hasta ${BOARD[pcCase.maxBoard]} · fuente ${pcCase.psu.join('/')} · gráfica ${pcCase.gpuMaxLength} mm · disipador ${pcCase.coolerMaxHeight} mm`,
     })),
     isSelected: (b, id) => b.pcCase === id,
-    apply: (_, id) => ({ pcCase: id ?? undefined }),
+    // Al cambiar de caja vienen montados sus ventiladores de serie.
+    apply: (_, id) => (id ? { pcCase: id, fans: getCase(id).stockFans.map((fan) => ({ ...fan, speed: 60 })) } : {}),
   },
 ]

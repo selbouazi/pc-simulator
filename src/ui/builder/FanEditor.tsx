@@ -17,7 +17,7 @@ export function FanEditor({ build, onChange }: { build: Build; onChange: (fans: 
         <fieldset key={index} className="grid grid-cols-[1fr_auto] gap-1.5 rounded-lg bg-ink-900/70 p-2 ring-1 ring-white/5">
           <legend className="sr-only">Ventilador {index + 1}</legend>
           <select aria-label="Modelo" className={select} value={fan.fan} onChange={(event) => update(index, { fan: event.target.value })}>
-            {catalog.fans.map((item) => (
+            {catalog.fans.filter((item) => !item.caseId || item.caseId === build.pcCase || item.id === fan.fan).map((item) => (
               <option key={item.id} value={item.id}>
                 {item.name} · {item.size} mm · {item.cfm} CFM
               </option>
