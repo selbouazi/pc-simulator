@@ -302,19 +302,34 @@ export interface PsuLook {
   label: string
   /** Rejilla del ventilador en la cara de abajo (se ve con la cubierta quitada). */
   grille: string
+  /** Rejilla del ventilador: de alambre en círculos o de panal. */
+  fanGrille: 'alambre' | 'panal'
+  /** Marca y modelo en el lateral que da al cristal. */
+  brand: Badge
+  model: Badge
+  /** Logo de Corsair con sus velas. */
+  sails?: boolean
+  /** Panel lateral de otro acabado (aluminio de la AX1600i). */
+  side?: string
 }
 
+const CORSAIR: Badge = { text: 'CORSAIR', color: '#e5e7eb', weight: 700, spacing: 0.16 }
+const corsairModel = (text: string): Badge => ({ text, color: '#f4f4f5', weight: 800, spacing: 0.04 })
+
 export const psuLooks: Record<string, PsuLook> = {
-  'psu-01': { body: '#1a1b1e', label: '#e5e7eb', grille: '#2a2d31' },
-  'psu-02': { body: '#121315', label: '#facc15', grille: '#232528' },
-  'psu-03': { body: '#121315', label: '#9ca3af', grille: '#232528' },
-  'psu-04': { body: '#101113', label: '#facc15', grille: '#232528' },
-  'psu-05': { body: '#16171a', label: '#d1d5db', grille: '#3a3d42' },
-  'psu-06': { body: '#121315', label: '#facc15', grille: '#232528' },
-  'psu-07': { body: '#141517', label: '#f59e0b', grille: '#1f2023' },
-  'psu-08': { body: '#101113', label: '#facc15', grille: '#232528' },
-  'psu-09': { body: '#101113', label: '#e5e7eb', grille: '#232528' },
-  'psu-10': { body: '#0e0f11', label: '#cbd5e1', grille: '#2a2d31' },
+  // EVGA 600 W1: caja negra sencilla, sin modular, con el logo de EVGA.
+  'psu-01': { body: '#1a1b1e', label: '#e5e7eb', grille: '#2a2d31', fanGrille: 'alambre', brand: { text: 'EVGA', color: '#e5e7eb', weight: 800, italic: true, spacing: 0.04 }, model: { text: '600 W1', color: '#cfd3d8', weight: 700 } },
+  'psu-02': { body: '#121315', label: '#facc15', grille: '#232528', fanGrille: 'alambre', brand: CORSAIR, model: corsairModel('SF450'), sails: true },
+  'psu-03': { body: '#121315', label: '#9ca3af', grille: '#232528', fanGrille: 'alambre', brand: CORSAIR, model: corsairModel('CX650'), sails: true },
+  'psu-04': { body: '#101113', label: '#facc15', grille: '#232528', fanGrille: 'alambre', brand: CORSAIR, model: corsairModel('RM650'), sails: true },
+  // Seasonic Prime: «PRIME» en dorado y rejilla de panal.
+  'psu-05': { body: '#16171a', label: '#d1d5db', grille: '#3a3d42', fanGrille: 'panal', brand: { text: 'SEASONIC', color: '#cfd3d8', weight: 700, spacing: 0.14 }, model: { text: 'PRIME TX', color: '#d6b46a', weight: 800, spacing: 0.08 } },
+  'psu-06': { body: '#121315', label: '#facc15', grille: '#232528', fanGrille: 'alambre', brand: CORSAIR, model: corsairModel('SF750'), sails: true },
+  'psu-07': { body: '#141517', label: '#f59e0b', grille: '#1f2023', fanGrille: 'alambre', brand: { text: 'be quiet!', color: '#f4f4f5', weight: 800 }, model: { text: 'STRAIGHT POWER 11', color: '#b8bdc4', weight: 700, spacing: 0.08 } },
+  'psu-08': { body: '#101113', label: '#facc15', grille: '#232528', fanGrille: 'alambre', brand: CORSAIR, model: corsairModel('RM850x'), sails: true },
+  'psu-09': { body: '#101113', label: '#e5e7eb', grille: '#232528', fanGrille: 'panal', brand: CORSAIR, model: corsairModel('HX1000i'), sails: true },
+  // AX1600i: lateral de aluminio cepillado.
+  'psu-10': { body: '#0e0f11', label: '#cbd5e1', grille: '#2a2d31', fanGrille: 'panal', brand: CORSAIR, model: corsairModel('AX1600i'), sails: true, side: '#3a3f46' },
 }
 
 export const fallbackFan = BLACK_FAN
