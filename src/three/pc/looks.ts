@@ -150,27 +150,43 @@ export interface BoardLook {
   /** Texto del disipador del chipset. */
   badge: string
   slotColor: string
+  /** Nombre del modelo serigrafiado en la placa, como en la real. */
+  model: string
+  /** Disipadores del VRM: ninguno (placas baratas), solo el del lado del panel trasero, o en L (lado y arriba). */
+  vrm: 'ninguno' | 'lateral' | 'L'
+  /** Tapa del panel trasero: sin ella se ven los conectores; baja o alta (con su logo, a veces iluminado). */
+  ioCover: 'ninguna' | 'baja' | 'alta'
+  /** Lo que va escrito en la tapa del panel trasero. */
+  ioText?: string
+  /** Lo que va escrito en el disipador del M.2. */
+  m2Text?: string
+  /** Líneas serigrafiadas en diagonal sobre la mitad de abajo (Prime). */
+  stripes?: string
 }
 
 export const boardLooks: Record<string, BoardLook> = {
-  // Placas baratas: sin disipadores en el VRM y solo uno pequeño en el chipset.
-  'mb-01': { style: 'desnuda', heatsink: '#9aa1a9', accent: '#c7ccd2', m2Shields: false, badge: 'A320', slotColor: '#1d2125' },
-  'mb-02': { style: 'basica', heatsink: '#3d434b', accent: '#ff7a1a', m2Shields: false, badge: 'B450', slotColor: '#1d2125' },
-  // TUF: negro y gris con aire militar.
-  'mb-03': { style: 'tuf', heatsink: '#2e3237', accent: '#c9a227', m2Shields: true, ioLight: '#ffcc33', badge: 'TUF', slotColor: '#2e3237' },
-  'mb-04': { style: 'basica', heatsink: '#2d3136', accent: '#ff7a1a', m2Shields: true, badge: 'B650', slotColor: '#1d2125' },
-  'mb-05': { style: 'desnuda', heatsink: '#2a2d31', accent: '#8f98a3', m2Shields: false, badge: 'B650', slotColor: '#1d2125' },
-  // ROG Strix: disipadores negros con cortes en diagonal, M.2 tapados y luz en el panel trasero.
-  'mb-06': { style: 'strix', heatsink: '#1b1d21', accent: '#b4bac2', m2Shields: true, ioLight: '#ff2d55', badge: 'X670E', slotColor: '#2a2d31' },
-  'mb-07': { style: 'strix', heatsink: '#1b1d21', accent: '#b4bac2', m2Shields: true, ioLight: '#ff2d55', badge: 'B650E', slotColor: '#2a2d31' },
-  'mb-08': { style: 'desnuda', heatsink: '#9aa1a9', accent: '#c7ccd2', m2Shields: false, badge: 'H610', slotColor: '#1d2125' },
-  // MSI PRO: disipadores plateados con líneas finas.
-  'mb-09': { style: 'pro', heatsink: '#a9b0b8', accent: '#e4e7eb', m2Shields: true, badge: 'B660', slotColor: '#1d2125' },
-  // MAG Tomahawk: gris oscuro anguloso.
-  'mb-10': { style: 'tomahawk', heatsink: '#3a3e44', accent: '#8b939d', m2Shields: true, badge: 'B760', slotColor: '#2a2d31' },
-  'mb-11': { style: 'strix', heatsink: '#1b1d21', accent: '#c6ccd3', m2Shields: true, ioLight: '#ff2d55', badge: 'Z790', slotColor: '#2a2d31' },
-  // Prime: disipadores blancos y plata.
-  'mb-12': { style: 'prime', heatsink: '#d9dde1', accent: '#8fa0b3', m2Shields: true, badge: 'Z890', slotColor: '#d0d4d8' },
+  // MSI A320M-A PRO: sin disipadores en el VRM y un disipador pequeño y plateado en el chipset.
+  'mb-01': { style: 'desnuda', heatsink: '#a3a9b0', accent: '#d6dade', m2Shields: false, badge: 'PRO', slotColor: '#1d2125', model: 'A320M-A PRO', vrm: 'ninguno', ioCover: 'ninguna' },
+  // Gigabyte B450M DS3H: un único disipador gris junto al panel trasero, «Ultra Durable».
+  'mb-02': { style: 'basica', heatsink: '#596068', accent: '#ff7a1a', m2Shields: false, badge: 'GIGABYTE', slotColor: '#1d2125', model: 'B450M DS3H', vrm: 'lateral', ioCover: 'ninguna' },
+  // TUF Gaming B550-Plus: disipadores grises en L con las rayas amarillas de TUF, sin tapa trasera de verdad.
+  'mb-03': { style: 'tuf', heatsink: '#34383d', accent: '#d4a72c', m2Shields: true, badge: 'TUF GAMING', slotColor: '#2e3237', model: 'TUF GAMING B550-PLUS', vrm: 'L', ioCover: 'ninguna', m2Text: 'TUF GAMING' },
+  // Gigabyte B650M DS3H: negro con disipadores grises de aire industrial, sin tapa trasera.
+  'mb-04': { style: 'basica', heatsink: '#4b5158', accent: '#ff7a1a', m2Shields: true, badge: 'GIGABYTE', slotColor: '#1d2125', model: 'B650M DS3H', vrm: 'L', ioCover: 'ninguna' },
+  // ASRock B650M-HDV/M.2: disipadores grises sencillos y solo dos ranuras de memoria.
+  'mb-05': { style: 'basica', heatsink: '#3c4046', accent: '#8f98a3', m2Shields: false, badge: 'ASRock', slotColor: '#1d2125', model: 'B650M-HDV/M.2', vrm: 'L', ioCover: 'ninguna' },
+  // ROG Strix: disipadores negros con cortes en diagonal, M.2 tapados y la tapa trasera con el ojo de ROG iluminado.
+  'mb-06': { style: 'strix', heatsink: '#1b1d21', accent: '#b4bac2', m2Shields: true, ioLight: '#ff2d55', badge: 'ROG STRIX', slotColor: '#2a2d31', model: 'ROG STRIX X670E-E GAMING WIFI', vrm: 'L', ioCover: 'alta', ioText: 'ROG STRIX', m2Text: 'ROG STRIX' },
+  'mb-07': { style: 'strix', heatsink: '#1b1d21', accent: '#b4bac2', m2Shields: true, ioLight: '#ff2d55', badge: 'ROG STRIX', slotColor: '#2a2d31', model: 'ROG STRIX B650E-I', vrm: 'L', ioCover: 'alta', ioText: 'ROG STRIX', m2Text: 'STRIX' },
+  // MSI PRO H610M-E: sin disipadores en el VRM, el panel trasero a la vista.
+  'mb-08': { style: 'desnuda', heatsink: '#a3a9b0', accent: '#d6dade', m2Shields: false, badge: 'PRO', slotColor: '#1d2125', model: 'PRO H610M-E DDR4', vrm: 'ninguno', ioCover: 'ninguna' },
+  // MSI PRO B660M-A: disipadores plateados con líneas finas y el M.2 tapado.
+  'mb-09': { style: 'pro', heatsink: '#a9b0b8', accent: '#e4e7eb', m2Shields: true, badge: 'PRO', slotColor: '#1d2125', model: 'PRO B660M-A DDR4', vrm: 'L', ioCover: 'baja', m2Text: 'PRO' },
+  // MAG Tomahawk: negro con detalles plateados angulosos y la tapa trasera con su nombre.
+  'mb-10': { style: 'tomahawk', heatsink: '#2c2f34', accent: '#a7aeb7', m2Shields: true, badge: 'MAG', slotColor: '#2a2d31', model: 'MAG B760 TOMAHAWK WIFI', vrm: 'L', ioCover: 'alta', ioText: 'TOMAHAWK', m2Text: 'TOMAHAWK' },
+  'mb-11': { style: 'strix', heatsink: '#1d1f23', accent: '#c6ccd3', m2Shields: true, ioLight: '#ff2d55', badge: 'ROG', slotColor: '#2a2d31', model: 'ROG STRIX Z790-E GAMING WIFI', vrm: 'L', ioCover: 'alta', ioText: 'ROG STRIX', m2Text: 'ROG STRIX' },
+  // Prime Z890-P: placa negra con líneas blancas en diagonal abajo y disipadores de aluminio cepillado.
+  'mb-12': { style: 'prime', heatsink: '#c3c8ce', accent: '#8fa0b3', m2Shields: true, badge: 'PRIME', slotColor: '#d0d4d8', model: 'PRIME Z890-P WIFI', vrm: 'L', ioCover: 'baja', m2Text: 'PRIME', stripes: '#e8eaed' },
 }
 
 // ---------------------------------------------------------------- disipadores

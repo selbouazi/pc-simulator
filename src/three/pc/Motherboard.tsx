@@ -1,14 +1,15 @@
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { MeshStandardMaterial } from 'three'
+import type { Vec3 } from '../../types'
 import { BOARD_THICKNESS as T } from './boardLayout'
+import { Logo } from './cases/chassis'
 import { ON_BOARD } from './dims'
 import { mat, paint } from './materials'
 import { BoardBox } from './primitives'
 import { CPU_SPOT as CPU, type Rig } from './rig'
 import { useRig } from './rigContext'
 import { Scatter, type ScatterItem } from './Scatter'
-import { boardKeepOut, createBoardTexture, createLabel, inKeepOut, seeded } from './textures'
-
+import { boardKeepOut, createBoardTexture, inKeepOut, seeded } from './textures'
 
 /** Componentes de montaje superficial repartidos por las zonas libres de la placa. */
 function smdItems(b: Rig['board'], bp: Rig['bp']) {
@@ -47,6 +48,15 @@ function row(bp: Rig['bp'], from: [number, number], to: [number, number], count:
   })
 }
 
+/** Algo plano sobre la cara de la placa (o sobre un disipador): se lee desde el cristal. Girado, se lee de abajo arriba. */
+function OnBoard({ at, along = false, children }: { at: Vec3; along?: boolean; children: ReactNode }) {
+  return (
+    <group position={at} quaternion={ON_BOARD}>
+      <group rotation-z={along ? Math.PI / 2 : 0}>{children}</group>
+    </group>
+  )
+}
+
 /** VRM más o menos poblado según la gama de la placa. */
 const PHASES = { basica: 4, media: 6, 'media-alta': 7, alta: 9 } as const
 
@@ -64,19 +74,12 @@ export function Motherboard() {
   const sink = paint(look.heatsink, 0.8, 0.35)
   const accent = paint(look.accent, 0.6, 0.35)
   const lightHeatsink = parseInt(look.heatsink.slice(1, 3), 16) > 150
-  const bare = look.style === 'desnuda'
-  const big = look.style === 'strix' || look.style === 'tomahawk' || look.style === 'tuf'
+  const ink = lightHeatsink ? '#2a2d31' : '#e5e7eb'
+  const bare = look.vrm === 'ninguno'
+  const big = look.ioCover === 'alta' || look.style === 'tuf'
+  const ioTop = look.ioCover === 'alta' ? 3.6 : 3.1
 
   const pcbTop = useMemo(() => new MeshStandardMaterial({ map: createBoardTexture(b), metalness: 0.25, roughness: 0.55 }), [b])
-  const chipsetLabel = useMemo(
-    () =>
-      new MeshStandardMaterial({
-        map: createLabel([look.badge, look.style === 'strix' ? 'ROG STRIX' : look.style === 'tuf' ? 'TUF GAMING' : 'CHIPSET'], { bg: look.heatsink, fg: lightHeatsink ? '#1b1d20' : '#e8ebee', accent: look.accent, width: 256, height: 256 }),
-        metalness: 0.7,
-        roughness: 0.35,
-      }),
-    [look, lightHeatsink],
-  )
   const smd = useMemo(() => smdItems(b, rig.bp), [b, rig.bp])
   const phases = PHASES[board.vrm]
   const { bp } = rig
@@ -92,6 +95,8 @@ export function Motherboard() {
     }
   }, [bp, b, phases])
 
+  // Donde va serigrafiado el nombre: entre ranuras PCIe, sin pisar la pila ni los M.2.
+  const modelAt = b.size === 'mini-itx' ? rig.bp(-4, b.v0 + 0.9, T + 0.004) : b.size === 'matx' ? rig.bp(-1.8, 23.5, T + 0.004) : rig.bp(-4, 19.4, T + 0.004)
   const slotTop = T + 0.85
   const ram = { v0: b.ramV - 6.65, v1: b.ramV + 6.65 }
   const heatsinkTall = board.vrm === 'alta' || board.vrm === 'media-alta' ? 2.9 : 2.3
@@ -111,7 +116,12 @@ export function Motherboard() {
 
       {/* VRM: sin disipadores en las placas baratas; en las de gama alta, bloques grandes con cortes y detalles de color */}
       {!bare && <BoardBox u={[-17.9, -16.4]} v={[30.6, 40]} h={[T, heatsinkTall]} material={sink} />}
-      {!bare && look.style !== 'basica' && <BoardBox u={[-17.9, -7.6]} v={[40.7, 42.4]} h={[T, heatsinkTall]} material={sink} />}
+      {look.vrm === 'L' && <BoardBox u={[-17.9, -7.6]} v={[40.7, 42.4]} h={[T, heatsinkTall]} material={sink} />}
+      {look.vrm === 'lateral' && (
+        <OnBoard at={rig.bp(-17.15, 35.3, heatsinkTall + 0.01)} along>
+          <Logo text="ULTRA DURABLE" width={6.4} spacing={0.1} weight={700} color={ink} />
+        </OnBoard>
+      )}
       {!bare &&
         [31.6, 33, 34.4, 35.8, 37.2, 38.6].map((v) => (
           <BoardBox key={v} u={[-17.95, -16.35]} v={[v, v + 0.25]} h={[heatsinkTall, heatsinkTall + 0.04]} material={look.style === 'pro' || look.style === 'prime' ? accent : mat.aluminumDark} cast={false} />
@@ -134,10 +144,15 @@ export function Motherboard() {
       </Scatter>
 
       {/* Panel trasero: tapado por una cubierta (más grande y con luz en las de gama alta) o con los puertos a la vista */}
-      {bare ? (
+      {look.ioCover === 'ninguna' ? (
         [31, 33.2, 35.4, 37.6, 39.8].map((v) => <BoardBox key={v} u={[-21, -19.4]} v={[v, v + 1.6]} h={[T, 1.4]} material={mat.nickel} />)
       ) : (
-        <BoardBox u={[-21, big ? -17.6 : -18.2]} v={[30, big ? 43.2 : 41.8]} h={[T, big ? 3.6 : 3.1]} material={look.style === 'basica' || look.style === 'pro' ? mat.plasticSoft : sink} />
+        <BoardBox u={[-21, look.ioCover === 'alta' ? -17.6 : -18.2]} v={[30, look.ioCover === 'alta' ? 43.2 : 41.8]} h={[T, ioTop]} material={look.style === 'pro' ? mat.plasticSoft : sink} />
+      )}
+      {look.ioText && (
+        <OnBoard at={rig.bp(-19.3, 34.5, ioTop + 0.01)} along>
+          <Logo text={look.ioText} width={6} spacing={0.14} weight={800} italic color={look.ioLight ?? look.accent} glow={look.ioLight ? 1.2 : 0} />
+        </OnBoard>
       )}
       {look.ioLight && <BoardBox u={[-17.65, -17.55]} v={[31, 42.4]} h={[1.2, 3.3]} material={paint(look.ioLight, 0, 0, 1.6)} cast={false} />}
       {look.style === 'tuf' && <BoardBox u={[-17.65, -17.55]} v={[33, 36]} h={[0.6, 3.4]} material={accent} cast={false} />}
@@ -175,7 +190,16 @@ export function Motherboard() {
 
       {/* Disipadores sobre los M.2 secundarios (el principal queda a la vista para ver el SSD) */}
       {look.m2Shields &&
-        b.m2.slice(1).map((m) => <BoardBox key={m.v} u={[m.u0 - 0.2, m.u1 + 0.9]} v={[m.v - 1.35, m.v + 1.35]} h={[T + 0.2, T + 0.95]} material={sink} />)}
+        b.m2.slice(1).map((m) => (
+          <group key={m.v}>
+            <BoardBox u={[m.u0 - 0.2, m.u1 + 0.9]} v={[m.v - 1.35, m.v + 1.35]} h={[T + 0.2, T + 0.95]} material={sink} />
+            {look.m2Text && (
+              <OnBoard at={rig.bp((m.u0 + m.u1) / 2 + 0.35, m.v, T + 0.96)}>
+                <Logo text={look.m2Text} width={Math.min(5.5, look.m2Text.length * 0.6)} spacing={0.12} weight={800} italic={look.style !== 'prime'} color={ink} />
+              </OnBoard>
+            )}
+          </group>
+        ))}
 
       {/* Disipador del chipset (en las Strix, una placa grande que llega hasta los M.2) */}
       <BoardBox
@@ -184,9 +208,23 @@ export function Motherboard() {
         h={[T, T + (big ? 1.1 : 0.75)]}
         material={sink}
       />
-      <mesh position={rig.bp(b.chipset.u, b.chipset.v, T + (big ? 1.11 : 0.76))} quaternion={ON_BOARD} material={chipsetLabel}>
-        <planeGeometry args={[b.chipset.size * (bare ? 0.45 : 0.8), b.chipset.size * (bare ? 0.45 : 0.8)]} />
-      </mesh>
+      <OnBoard at={rig.bp(b.chipset.u, b.chipset.v, T + (big ? 1.11 : 0.76))}>
+        <Logo text={look.badge} width={b.chipset.size * (bare ? 0.5 : 0.62)} spacing={0.06} weight={800} italic={look.style === 'strix'} color={look.style === 'tuf' ? look.accent : ink} />
+      </OnBoard>
+
+      {/* Nombre del modelo serigrafiado en la placa */}
+      <OnBoard at={modelAt}>
+        <Logo text={look.model} width={Math.min(b.size === 'mini-itx' ? 7 : 9, look.model.length * 0.42)} spacing={0.08} weight={700} color="#d9dde2" />
+      </OnBoard>
+      {look.stripes &&
+        // Líneas blancas en diagonal por la mitad de abajo de la placa (Prime).
+        [0, 0.9].map((dv) => (
+          <OnBoard key={dv} at={rig.bp((b.u0 + b.u1) / 2 + 2, b.v0 + 3.6 + dv, T + 0.004)}>
+            <mesh rotation-z={0.3} material={paint(look.stripes as string, 0.1, 0.6)}>
+              <planeGeometry args={[(b.u1 - b.u0) * 0.8, 0.08]} />
+            </mesh>
+          </OnBoard>
+        ))}
 
       {/* Chip de la BIOS, pila de la CMOS y conectores SATA */}
       <BoardBox u={[b.bios.u - 0.4, b.bios.u + 0.4]} v={[b.bios.v - 0.3, b.bios.v + 0.3]} h={[T, T + 0.14]} material={mat.chip} />
