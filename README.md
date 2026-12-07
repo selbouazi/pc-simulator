@@ -42,6 +42,7 @@ El siguiente paso del proyecto es que cada visitante monte su propio PC. La base
 - **Reglas de compatibilidad** (`src/catalog/compat.ts`), comprobadas en tres etapas: primero si las piezas entran, luego si el PC arranca y por último cuánto rinde. Cada problema tiene una gravedad: *no se monta*, *no arranca*, *funciona con límites* o *aviso*.
 - **Cálculos de la simulación** (`src/catalog/stats.ts`): consumo y consumo de la pared, velocidad y ancho de banda de la RAM, enlace PCIe de la gráfica y del SSD, calor frente a capacidad del disipador y flujo de aire de la caja. Son modelos simples y educativos, no predicen valores reales.
 - **Montajes de ejemplo** (`src/catalog/presets.ts`): el *Ejemplo A* usa la gráfica integrada y el *Ejemplo B* añade una tarjeta dedicada.
+- **Panel «Monta tu PC»** (botón de la barra superior): el catálogo por categorías, con cada pieza marcada según cómo quedaría el montaje si la eligieras, los interruptores de XMP/EXPO y BIOS, los ventiladores de la caja y el informe de compatibilidad con los datos de la simulación, todo en directo. La escena 3D muestra por ahora la variante con o sin gráfica dedicada; los modelos ajustados a cada pieza llegan después.
 
 Para verlo en la consola:
 
@@ -131,6 +132,7 @@ src/
 │       ├── IntroAtmosphere.tsx # Haz de luz y polvo de la portada
 │       └── Case, Motherboard, Cpu, Cooler, Ram, Ssd, Gpu, Psu, CaseFans, Cables (.tsx)
 ├── ui/                # Interfaz 2D sobre el lienzo: barra superior, escenas, panel…
+│   └── builder/       # Panel «Monta tu PC»: catálogo, ventiladores e informe
 ├── hooks/             # Teclado y movimiento reducido
 ├── types/             # Tipos compartidos
 ├── App.tsx
