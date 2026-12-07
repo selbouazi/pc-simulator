@@ -1,0 +1,256 @@
+/**
+ * Aspecto de cada modelo del catálogo, sacado de fotos de las piezas reales: colores, forma de las cubiertas,
+ * tipo de frontal, luces… Los modelos 3D combinan estas fichas con las medidas del esqueleto (rig.ts),
+ * así que cada pieza se reconoce y no es solo «la misma con otro tamaño».
+ */
+
+export interface FanLook {
+  frame: string
+  blades: string
+  bladeCount: number
+  /** Aro de luz ARGB por fuera. */
+  ring?: string
+  /** Segundo aro de luz alrededor del buje (Lian Li). */
+  innerRing?: string
+  /** Buje que se ilumina (aspas translúcidas con LED en el centro). */
+  hubLight?: string
+  /** Aletas antivórtice en las esquinas del marco (AirGuide de Corsair). */
+  vanes?: boolean
+  /** Color de la pegatina del buje. */
+  hub?: string
+}
+
+const BLACK_FAN: FanLook = { frame: '#141619', blades: '#1a1c20', bladeCount: 7 }
+/** Noctua: marco beis y aspas marrones, inconfundible. */
+const NOCTUA_FAN: FanLook = { frame: '#d6c1a3', blades: '#6d4a3a', bladeCount: 7 }
+const NOCTUA_BLACK: FanLook = { frame: '#1b1b1d', blades: '#232326', bladeCount: 7 }
+
+export const fanLooks: Record<string, FanLook> = {
+  'fan-01': { frame: '#121315', blades: '#17181b', bladeCount: 7 },
+  'fan-02': { frame: '#121315', blades: '#17181b', bladeCount: 7 },
+  'fan-03': { frame: '#d6c1a3', blades: '#6d4a3a', bladeCount: 7 },
+  'fan-04': NOCTUA_FAN,
+  // Aspas blancas translúcidas con luz y aro ARGB.
+  'fan-05': { frame: '#141619', blades: '#e8ecf2', bladeCount: 9, ring: '#8ab4ff' },
+  // De serie con las cajas.
+  'fan-06': { frame: '#111214', blades: '#141518', bladeCount: 7, hub: '#2b2d31' },
+  'fan-07': { frame: '#121315', blades: '#17181b', bladeCount: 7 },
+  'fan-08': { frame: '#0e0f10', blades: '#141516', bladeCount: 7, hub: '#e5e7eb' },
+  'fan-09': { frame: '#0e0f10', blades: '#141516', bladeCount: 7, hub: '#e5e7eb' },
+  'fan-10': { frame: '#101010', blades: '#151515', bladeCount: 9, hub: '#1c1c1c' },
+  'fan-11': { frame: '#0f1012', blades: '#141518', bladeCount: 9, vanes: true, hub: '#1a1b1d' },
+  'fan-12': { frame: '#111214', blades: '#16171a', bladeCount: 7, hub: '#1f2023' },
+  'fan-13': { frame: '#0f1012', blades: '#1d1f24', bladeCount: 9, ring: '#c084fc', innerRing: '#60a5fa' },
+  'fan-14': { frame: '#0f1012', blades: '#16171a', bladeCount: 9 },
+  'fan-15': { frame: '#121315', blades: '#d8dde6', bladeCount: 7, ring: '#60a5fa', hubLight: '#93c5fd' },
+  'fan-16': { frame: '#121314', blades: '#18191b', bladeCount: 7, hub: '#9ca3af' },
+  'fan-17': { frame: '#0f1012', blades: '#141518', bladeCount: 9, vanes: true, hub: '#1a1b1d' },
+}
+
+// ---------------------------------------------------------------- cajas
+
+export type CaseFront = 'malla-triangular' | 'malla-facetada' | 'listones-madera' | 'perforado' | 'malla-fina'
+
+export interface CaseLook {
+  body: string
+  /** Material del frontal. */
+  front: CaseFront
+  frontColor: string
+  /** Lateral de cristal o de chapa ventilada (NR200P). */
+  side: 'cristal' | 'chapa-ventilada'
+  /** Tira de luz en el frontal. */
+  light?: { color: string; where: 'canto' | 'centro' | 'abajo' }
+  /** Patas largas de madera o metal (North) o tiras de goma. */
+  feet: 'tiras' | 'patas'
+  /** Cubierta de cables junto a la placa (Lancool, 7000D…). */
+  cableCover?: boolean
+  /** Lateral con malla en la cubierta de la fuente. */
+  shroudVents?: boolean
+  /** Hueco entre el techo y el canto de arriba de la placa (cm): cada caja la atornilla a su altura. */
+  topGap: number
+  /** Si tapa la fuente con una cubierta y cuánto aire deja encima de ella. */
+  shroud: false | { gap: number }
+}
+
+export const caseLooks: Record<string, CaseLook> = {
+  // NR200P: caja pequeña tipo «sándwich», laterales de chapa con ranuras.
+  'case-01': { body: '#1a1c1f', front: 'perforado', frontColor: '#1a1c1f', side: 'chapa-ventilada', feet: 'tiras', topGap: 2, shroud: false },
+  // Q300L: frontal de chapa con filtro magnético de agujeros hexagonales.
+  'case-02': { body: '#141517', front: 'perforado', frontColor: '#1c1d20', side: 'cristal', feet: 'tiras', topGap: 2.6, shroud: false },
+  // Meshify 2 Compact: malla facetada en diagonal, la seña de Fractal.
+  'case-03': { body: '#121315', front: 'malla-facetada', frontColor: '#202226', side: 'cristal', feet: 'tiras', shroudVents: true, topGap: 3, shroud: { gap: 1 } },
+  // North: listones de nogal sobre malla y patas metálicas.
+  'case-04': { body: '#262626', front: 'listones-madera', frontColor: '#5c3a22', side: 'cristal', feet: 'patas', topGap: 3.5, shroud: { gap: 1.4 } },
+  // 4000D Airflow: malla de triángulos con un marco liso.
+  'case-05': { body: '#151618', front: 'malla-triangular', frontColor: '#1d1f22', side: 'cristal', feet: 'tiras', cableCover: true, topGap: 4, shroud: { gap: 1.2 } },
+  // H5 Flow: frontal perforado con ventilación en la cubierta de la fuente.
+  'case-06': { body: '#111214', front: 'perforado', frontColor: '#151618', side: 'cristal', feet: 'tiras', shroudVents: true, topGap: 1.2, shroud: { gap: 1.6 } },
+  // Lancool 216: dos ventiladores de 160 mm con aro ARGB tras un frontal perforado.
+  'case-07': { body: '#131416', front: 'perforado', frontColor: '#18191c', side: 'cristal', feet: 'tiras', cableCover: true, light: { color: '#c084fc', where: 'abajo' }, topGap: 6, shroud: { gap: 1.4 } },
+  // Eclipse G360A: malla fina con cuatro ventiladores ARGB detrás.
+  'case-08': { body: '#141517', front: 'malla-fina', frontColor: '#202226', side: 'cristal', feet: 'tiras', light: { color: '#60a5fa', where: 'canto' }, topGap: 3, shroud: { gap: 0.6 } },
+  // Pure Base 500DX: malla con una tira de luz vertical en el centro.
+  'case-09': { body: '#151618', front: 'malla-fina', frontColor: '#1e2023', side: 'cristal', feet: 'tiras', light: { color: '#f0f4ff', where: 'centro' }, topGap: 4.5, shroud: { gap: 1.4 } },
+  // 7000D Airflow: torre completa, malla triangular grande y cubierta de cables.
+  'case-10': { body: '#121315', front: 'malla-triangular', frontColor: '#1b1d20', side: 'cristal', feet: 'tiras', cableCover: true, topGap: 7.5, shroud: { gap: 3 } },
+}
+
+// ---------------------------------------------------------------- gráficas
+
+export type GpuStyle = 'perfil-bajo' | 'doble-marca' | 'triple-marca' | 'founders' | 'amd-referencia'
+
+export interface GpuLook {
+  style: GpuStyle
+  shroud: string
+  accent: string
+  backplate: string
+  fan: FanLook
+  /** Luz en el canto que se ve a través del cristal. */
+  light?: string
+  /** Texto del canto. */
+  brand: string
+  /** Ventiladores (en la Founders, uno abajo y otro arriba). */
+  fans: number
+}
+
+export const gpuLooks: Record<string, GpuLook> = {
+  'gpu-01': { style: 'perfil-bajo', shroud: '#1b1d20', accent: '#3a3e45', backplate: '#1b1d20', fan: { ...BLACK_FAN, bladeCount: 9 }, brand: 'GEFORCE GT 1030', fans: 1 },
+  // Doble ventilador compacta en gris y negro.
+  'gpu-02': { style: 'doble-marca', shroud: '#2c3036', accent: '#9aa3ad', backplate: '#1c1f23', fan: { ...BLACK_FAN, bladeCount: 11 }, brand: 'GEFORCE GTX 1650', fans: 2 },
+  'gpu-03': { style: 'doble-marca', shroud: '#3a3f46', accent: '#c7ccd2', backplate: '#2a2d31', fan: { ...BLACK_FAN, bladeCount: 9 }, brand: 'GEFORCE GTX 1660 SUPER', fans: 2 },
+  // Radeon de marca en negro con detalles rojos.
+  'gpu-04': { style: 'doble-marca', shroud: '#141518', accent: '#d61f2c', backplate: '#141518', fan: { ...BLACK_FAN, bladeCount: 9 }, brand: 'RADEON RX 6600', fans: 2 },
+  // Blanca y gris, como muchas «Dual» de la 3060.
+  'gpu-05': { style: 'doble-marca', shroud: '#d9dde2', accent: '#7d8590', backplate: '#c9ced4', fan: { frame: '#2a2e33', blades: '#2a2e33', bladeCount: 11 }, brand: 'GEFORCE RTX 3060', fans: 2 },
+  'gpu-06': { style: 'doble-marca', shroud: '#1d2024', accent: '#6b7480', backplate: '#2a2d31', fan: { ...BLACK_FAN, bladeCount: 9 }, brand: 'GEFORCE RTX 4060', fans: 2 },
+  // Diseño de referencia de AMD: carcasa gris oscuro, dos ventiladores y franja roja en las aletas.
+  'gpu-07': { style: 'amd-referencia', shroud: '#2b2e33', accent: '#d61f2c', backplate: '#1f2226', fan: { ...BLACK_FAN, bladeCount: 11 }, brand: 'RADEON', fans: 2 },
+  // Founders Edition de la serie Super: toda negra y con ventilación pasante.
+  'gpu-08': { style: 'founders', shroud: '#101113', accent: '#2a2c30', backplate: '#101113', fan: { frame: '#0c0d0f', blades: '#16171a', bladeCount: 7 }, brand: 'GEFORCE RTX', fans: 2 },
+  // Referencia de la 7900 XTX: tres ventiladores, tres aletas rojas y dos tiras de luz.
+  'gpu-09': { style: 'amd-referencia', shroud: '#2b2e33', accent: '#d61f2c', backplate: '#1f2226', fan: { ...BLACK_FAN, bladeCount: 9 }, light: '#ff3b3b', brand: 'RADEON', fans: 3 },
+  // Tarjeta de marca enorme, gris metalizado con barra de luz.
+  'gpu-10': { style: 'triple-marca', shroud: '#3c4047', accent: '#a8b0bb', backplate: '#24272c', fan: { ...BLACK_FAN, bladeCount: 11 }, light: '#9fd3ff', brand: 'GEFORCE RTX 5090', fans: 3 },
+}
+
+// ---------------------------------------------------------------- placas base
+
+export type BoardStyle = 'desnuda' | 'basica' | 'pro' | 'tuf' | 'tomahawk' | 'strix' | 'prime'
+
+export interface BoardLook {
+  style: BoardStyle
+  /** Color de los disipadores del VRM, chipset y M.2. */
+  heatsink: string
+  /** Detalle de color: rayas, logotipo, pestañas. */
+  accent: string
+  /** Disipadores sobre los M.2. */
+  m2Shields: boolean
+  /** Cubierta del panel trasero con luz. */
+  ioLight?: string
+  /** Texto del disipador del chipset. */
+  badge: string
+  slotColor: string
+}
+
+export const boardLooks: Record<string, BoardLook> = {
+  // Placas baratas: sin disipadores en el VRM y solo uno pequeño en el chipset.
+  'mb-01': { style: 'desnuda', heatsink: '#9aa1a9', accent: '#c7ccd2', m2Shields: false, badge: 'A320', slotColor: '#1d2125' },
+  'mb-02': { style: 'basica', heatsink: '#3d434b', accent: '#ff7a1a', m2Shields: false, badge: 'B450', slotColor: '#1d2125' },
+  // TUF: negro y gris con aire militar.
+  'mb-03': { style: 'tuf', heatsink: '#2e3237', accent: '#c9a227', m2Shields: true, ioLight: '#ffcc33', badge: 'TUF', slotColor: '#2e3237' },
+  'mb-04': { style: 'basica', heatsink: '#2d3136', accent: '#ff7a1a', m2Shields: true, badge: 'B650', slotColor: '#1d2125' },
+  'mb-05': { style: 'desnuda', heatsink: '#2a2d31', accent: '#8f98a3', m2Shields: false, badge: 'B650', slotColor: '#1d2125' },
+  // ROG Strix: disipadores negros con cortes en diagonal, M.2 tapados y luz en el panel trasero.
+  'mb-06': { style: 'strix', heatsink: '#1b1d21', accent: '#b4bac2', m2Shields: true, ioLight: '#ff2d55', badge: 'X670E', slotColor: '#2a2d31' },
+  'mb-07': { style: 'strix', heatsink: '#1b1d21', accent: '#b4bac2', m2Shields: true, ioLight: '#ff2d55', badge: 'B650E', slotColor: '#2a2d31' },
+  'mb-08': { style: 'desnuda', heatsink: '#9aa1a9', accent: '#c7ccd2', m2Shields: false, badge: 'H610', slotColor: '#1d2125' },
+  // MSI PRO: disipadores plateados con líneas finas.
+  'mb-09': { style: 'pro', heatsink: '#a9b0b8', accent: '#e4e7eb', m2Shields: true, badge: 'B660', slotColor: '#1d2125' },
+  // MAG Tomahawk: gris oscuro anguloso.
+  'mb-10': { style: 'tomahawk', heatsink: '#3a3e44', accent: '#8b939d', m2Shields: true, badge: 'B760', slotColor: '#2a2d31' },
+  'mb-11': { style: 'strix', heatsink: '#1b1d21', accent: '#c6ccd3', m2Shields: true, ioLight: '#ff2d55', badge: 'Z790', slotColor: '#2a2d31' },
+  // Prime: disipadores blancos y plata.
+  'mb-12': { style: 'prime', heatsink: '#d9dde1', accent: '#8fa0b3', m2Shields: true, badge: 'Z890', slotColor: '#d0d4d8' },
+}
+
+// ---------------------------------------------------------------- disipadores
+
+export interface CoolerLook {
+  fins: string
+  /** Tapa superior de la torre. */
+  cap: string
+  fan: FanLook
+  /** Color de los tubos de calor (cobre, niquelados o pintados de negro en las Black Edition / Dark Rock). */
+  pipes: string
+  /** Bomba: con pantalla redonda (Kraken) o con ventilador del VRM (Liquid Freezer). */
+  pump?: 'pantalla' | 'ventilador'
+  /** Grosor del radiador (cm): el de la Liquid Freezer III es de 38 mm. */
+  radiatorThickness?: number
+  /** Disipador de serie de plástico (Wraith Stealth, Laminar). */
+  shroud?: string
+}
+
+export const coolerLooks: Record<string, CoolerLook> = {
+  'cool-01': { fins: '#2c2f34', cap: '#17181b', fan: { ...BLACK_FAN, bladeCount: 9 }, pipes: '#c07a45', shroud: '#202226' },
+  'cool-02': { fins: '#9aa1a9', cap: '#141517', fan: { ...BLACK_FAN, bladeCount: 7 }, pipes: '#c07a45', shroud: '#141517' },
+  'cool-03': { fins: '#c3c8ce', cap: '#c3c8ce', fan: NOCTUA_FAN, pipes: '#cfd3d8' },
+  'cool-04': { fins: '#1a1b1e', cap: '#0f1012', fan: BLACK_FAN, pipes: '#2b2d31' },
+  'cool-05': { fins: '#c3c8ce', cap: '#b8bec5', fan: NOCTUA_FAN, pipes: '#cfd3d8' },
+  'cool-06': { fins: '#c8ccd1', cap: '#1a1b1e', fan: BLACK_FAN, pipes: '#cfd3d8' },
+  'cool-07': { fins: '#c3c8ce', cap: '#c3c8ce', fan: NOCTUA_FAN, pipes: '#cfd3d8' },
+  'cool-08': { fins: '#141517', cap: '#2a2c30', fan: { ...NOCTUA_BLACK, bladeCount: 7 }, pipes: '#141517' },
+  'cool-09': { fins: '#141517', cap: '#141517', fan: BLACK_FAN, pipes: '#141517', pump: 'ventilador', radiatorThickness: 3.8 },
+  'cool-10': { fins: '#141517', cap: '#141517', fan: { ...BLACK_FAN, ring: '#c4b5fd', bladeCount: 9 }, pipes: '#141517', pump: 'pantalla' },
+}
+
+// ---------------------------------------------------------------- memoria
+
+/** Modelo de cada kit: cada uno tiene su disipador (o ninguno) dibujado a mano en Ram.tsx. */
+export type RamModel = 'valueram' | 'crucial' | 'vengeance-lpx' | 'ripjaws-v' | 'fury-beast' | 'vengeance' | 'trident-z5'
+
+export interface RamLook {
+  model: RamModel
+  /** Color del disipador (o del circuito si va sin él). */
+  spreader: string
+  /** Color de los detalles: logo, franja… */
+  accent: string
+  /** Color de la barra de luz (kits RGB). */
+  light?: string
+}
+
+export const ramLooks: Record<string, RamLook> = {
+  'ram-01': { model: 'valueram', spreader: '#1d4d34', accent: '#d71920' },
+  'ram-02': { model: 'crucial', spreader: '#1d4d34', accent: '#0a5fa8' },
+  'ram-03': { model: 'vengeance-lpx', spreader: '#111214', accent: '#f2c230' },
+  'ram-04': { model: 'ripjaws-v', spreader: '#b3121c', accent: '#16171a' },
+  'ram-05': { model: 'vengeance-lpx', spreader: '#111214', accent: '#f2c230' },
+  'ram-06': { model: 'fury-beast', spreader: '#141517', accent: '#c7cbd1' },
+  'ram-07': { model: 'vengeance', spreader: '#141517', accent: '#f2c230' },
+  'ram-08': { model: 'trident-z5', spreader: '#c3c7cd', accent: '#17181b', light: '#a5b4fc' },
+  'ram-09': { model: 'trident-z5', spreader: '#c3c7cd', accent: '#17181b', light: '#f0abfc' },
+  'ram-10': { model: 'vengeance', spreader: '#141517', accent: '#f2c230' },
+}
+
+// ---------------------------------------------------------------- fuentes
+
+export interface PsuLook {
+  body: string
+  label: string
+  /** Rejilla del ventilador en la cara de abajo (se ve con la cubierta quitada). */
+  grille: string
+}
+
+export const psuLooks: Record<string, PsuLook> = {
+  'psu-01': { body: '#1a1b1e', label: '#e5e7eb', grille: '#2a2d31' },
+  'psu-02': { body: '#121315', label: '#facc15', grille: '#232528' },
+  'psu-03': { body: '#121315', label: '#9ca3af', grille: '#232528' },
+  'psu-04': { body: '#101113', label: '#facc15', grille: '#232528' },
+  'psu-05': { body: '#16171a', label: '#d1d5db', grille: '#3a3d42' },
+  'psu-06': { body: '#121315', label: '#facc15', grille: '#232528' },
+  'psu-07': { body: '#141517', label: '#f59e0b', grille: '#1f2023' },
+  'psu-08': { body: '#101113', label: '#facc15', grille: '#232528' },
+  'psu-09': { body: '#101113', label: '#e5e7eb', grille: '#232528' },
+  'psu-10': { body: '#0e0f11', label: '#cbd5e1', grille: '#2a2d31' },
+}
+
+export const fallbackFan = BLACK_FAN
