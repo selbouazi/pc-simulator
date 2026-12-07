@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { MeshStandardMaterial } from 'three'
-import { mat } from './materials'
+import { mat, paint } from './materials'
 import { useRig } from './rigContext'
 import { createLabel, createMeshAlpha } from './textures'
 
@@ -8,18 +8,19 @@ const grille = new MeshStandardMaterial({ color: '#2a2d31', metalness: 0.7, roug
 
 /** Fuente ATX o SFX: carcasa de acero, rejilla trasera, conector de red, interruptor y conectores modulares. */
 export function Psu() {
-  const { psu: box, parts } = useRig()
+  const { psu: box, parts, looks } = useRig()
+  const look = looks.psu
   const psu = parts.psu
   const label = useMemo(
     () =>
       new MeshStandardMaterial({
         map: createLabel(
           [`${psu.watts} W`, `${psu.size} · 80 PLUS ${psu.certification}`, `12 V · 5 V · 3,3 V · ${psu.pin16 ? '16 pines + ' : ''}${psu.pin8} × 8 pines`],
-          { accent: '#ef4444', width: 640, height: 288 },
+          { bg: look.body, fg: '#e8ebee', accent: look.label, width: 640, height: 288 },
         ),
         roughness: 0.55,
       }),
-    [psu],
+    [psu, look],
   )
 
   const W = box.x1 - box.x0
@@ -44,7 +45,7 @@ export function Psu() {
 
   return (
     <group>
-      <mesh position={[xc, yc, zc]} material={mat.steel} castShadow receiveShadow>
+      <mesh position={[xc, yc, zc]} material={paint(look.body, 0.55, 0.45)} castShadow receiveShadow>
         <boxGeometry args={[W, H, D]} />
       </mesh>
       <mesh position={[box.x1 + 0.01, yc, zc + 1 * k]} rotation-y={Math.PI / 2} material={label}>
