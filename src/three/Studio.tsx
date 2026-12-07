@@ -31,6 +31,8 @@ export function Studio() {
         shadow-bias={-0.0004}
       />
       <directionalLight position={[-70, 40, -20]} intensity={0.6} color="#a9c8ff" />
+      {/* Relleno suave por delante: deja leer el frontal y el techo de las cajas oscuras */}
+      <directionalLight position={[20, 45, 100]} intensity={0.9} color="#e8eef7" />
 
       <mesh rotation-x={-Math.PI / 2} receiveShadow>
         <circleGeometry args={[400, 64]} />

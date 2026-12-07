@@ -4,12 +4,14 @@ import { useEffect, useMemo, useRef } from 'react'
 import { PerspectiveCamera, Vector3 } from 'three'
 import { scenes } from '../data/scenes'
 import { useAppStore } from '../store/useAppStore'
-import { sampleShot, type ShotSample } from '../timeline/timeline'
+import { sampleShot, sceneAt, type ShotSample } from '../timeline/timeline'
 import { simClock, speedFactor } from './simClock'
 
 /** Cuánto se deja girar la cámara al arrastrar, en radianes (unos 10° y 6°). */
 const MAX_YAW = 0.18
 const MAX_PITCH = 0.1
+/** En la portada se puede dar la vuelta entera a la torre para verla por fuera. */
+const OUTSIDE_PITCH = 0.45
 
 const UP = new Vector3(0, 1, 0)
 
@@ -25,7 +27,7 @@ export function CameraRig({ reducedMotion }: { reducedMotion: boolean }) {
   const desired = useRef(new Vector3())
   const offset = useRef(new Vector3())
   const right = useRef(new Vector3())
-  const drag = useRef({ active: false, x: 0, y: 0, yaw: 0, pitch: 0 })
+  const drag = useRef({ active: false, x: 0, y: 0, yaw: 0, pitch: 0, outside: true })
   const smoothLook = useRef(new Vector3())
   const initialised = useRef(false)
 
@@ -40,8 +42,10 @@ export function CameraRig({ reducedMotion }: { reducedMotion: boolean }) {
     const move = (event: PointerEvent) => {
       const d = drag.current
       if (!d.active) return
-      d.yaw = Math.max(-MAX_YAW, Math.min(MAX_YAW, d.yaw - (event.clientX - d.x) * 0.004))
-      d.pitch = Math.max(-MAX_PITCH, Math.min(MAX_PITCH, d.pitch + (event.clientY - d.y) * 0.003))
+      const yaw = d.yaw - (event.clientX - d.x) * (d.outside ? 0.008 : 0.004)
+      const maxPitch = d.outside ? OUTSIDE_PITCH : MAX_PITCH
+      d.yaw = d.outside ? yaw : Math.max(-MAX_YAW, Math.min(MAX_YAW, yaw))
+      d.pitch = Math.max(-maxPitch, Math.min(maxPitch, d.pitch + (event.clientY - d.y) * 0.003))
       d.x = event.clientX
       d.y = event.clientY
     }
@@ -68,9 +72,12 @@ export function CameraRig({ reducedMotion }: { reducedMotion: boolean }) {
 
     const shot = sampleShot(progress, shots, sample.current, reducedMotion)
 
-    // Al soltar, la cámara vuelve sola al plano de la escena.
+    // Al soltar, la cámara vuelve sola al plano de la escena; en la portada se queda donde la dejes.
     const d = drag.current
-    if (!d.active) {
+    const outside = sceneAt(progress, shots.length) === 0
+    if (d.outside && !outside) d.yaw = Math.atan2(Math.sin(d.yaw), Math.cos(d.yaw))
+    d.outside = outside
+    if (!d.active && !outside) {
       easing.damp(d, 'yaw', 0, 0.35, delta)
       easing.damp(d, 'pitch', 0, 0.35, delta)
     }
