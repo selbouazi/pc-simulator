@@ -31,6 +31,8 @@ export interface ShellConfig {
   ventedLeft?: Pattern
   /** La fuente se ve por detrás (en las pequeñas va delante y solo asoma un enchufe). */
   rearPsu?: boolean
+  /** Si la fuente va delante: dónde asoma el enchufe del alargador en la trasera. */
+  inlet?: 'arriba' | 'abajo'
   /** Pata del modelo (se pone en las cuatro esquinas). */
   Foot: ComponentType<{ x: number; z: number; height: number }>
   children?: ReactNode
@@ -165,7 +167,7 @@ export function Shell(config: ShellConfig) {
       <Hole size={[1.5, 1.4]} position={[ioX, ioY + 5.6, Z0 + 0.08]} rotation={[0, Math.PI, 0]} />
       {!rearPsu && (
         // Toma de red: un alargador lleva la corriente a la fuente, que va delante.
-        <group position={[X1 - 3.5, Y0 + 2.6, Z0 - 0.1]}>
+        <group position={[X1 - 3.5, config.inlet === 'arriba' ? h - 2.6 : Y0 + 2.6, Z0 - 0.1]}>
           <Rounded args={[2.8, 2, 0.3]} radius={0.15} material={mat.plastic} />
           <mesh position-z={-0.16} rotation-y={Math.PI} material={paint('#050506', 0, 1)}>
             <planeGeometry args={[2, 1.2]} />

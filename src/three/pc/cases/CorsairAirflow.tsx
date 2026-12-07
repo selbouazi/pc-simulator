@@ -19,7 +19,22 @@ function Foot({ x, z, height }: { x: number; z: number; height: number }) {
  * techo perforado con filtro magnético, conexiones arriba delante, ranuras verticales junto a las de expansión,
  * cubierta de la fuente con hueco para radiador.
  */
-function CorsairAirflow({ front, io, verticalSlots, hinged, children }: { front: number; io: IoItem[]; verticalSlots: number; hinged?: boolean; children?: ReactNode }) {
+function CorsairAirflow({
+  front,
+  io,
+  ioOnFront,
+  verticalSlots,
+  hinged,
+  children,
+}: {
+  front: number
+  io: IoItem[]
+  /** Conexiones en lo alto del frontal en vez de en el techo (7000D: deja el techo libre para un radiador). */
+  ioOnFront?: boolean
+  verticalSlots: number
+  hinged?: boolean
+  children?: ReactNode
+}) {
   const rig = useRig()
   const look = rig.looks.pcCase
   const { w, h, d, feet: Y0 } = rig.case
@@ -42,7 +57,7 @@ function CorsairAirflow({ front, io, verticalSlots, hinged, children }: { front:
       Foot={Foot}
     >
       <group position={[0, Y0 + H / 2, ZF]}>
-        <FrontPanel size={[w, H]} depth={front} margin={{ side: 1.4, top: 2, bottom: 2.2 }} pattern="triangulos" color={look.frontColor} frame={frame} />
+        <FrontPanel size={[w, H]} depth={front} margin={{ side: 1.4, top: ioOnFront ? 3.6 : 2, bottom: 2.2 }} pattern="triangulos" color={look.frontColor} frame={frame} />
         {/* Raíles de los ventiladores frontales */}
         {[-1, 1].map((s) => (
           <mesh key={s} position={[s * (w / 2 - 1.6), 0, -0.25]} material={inner}>
@@ -51,7 +66,11 @@ function CorsairAirflow({ front, io, verticalSlots, hinged, children }: { front:
         ))}
       </group>
 
-      <IoRow items={io} plate={{ size: [w - 4.4, 2.4], material: paint('#0c0d0f', 0.3, 0.5) }} position={[0, h, ZF - 3]} />
+      {ioOnFront ? (
+        <IoRow items={io} plate={{ size: [w - 3.6, 2.4], material: paint('#0c0d0f', 0.3, 0.5) }} position={[0, h - 1.8, d / 2]} rotation={[Math.PI / 2, 0, 0]} />
+      ) : (
+        <IoRow items={io} plate={{ size: [w - 4.4, 2.4], material: paint('#0c0d0f', 0.3, 0.5) }} position={[0, h, ZF - 3]} />
+      )}
 
       {/* Filtro deslizante de la fuente que asoma por detrás de la base */}
       <Rounded args={[w * 0.55, 0.3, 1.2]} radius={0.12} position={[(rig.psu.x0 + rig.psu.x1) / 2, Y0 - 0.1, -d / 2 + 0.4]} material={paint('#0b0c0e', 0.1, 0.6)} />
@@ -66,7 +85,7 @@ function CorsairAirflow({ front, io, verticalSlots, hinged, children }: { front:
   )
 }
 
-/** Corsair 4000D Airflow: encendido, reset, USB-A, USB-C y jack; 7 + 2 ranuras; cristal con tornillos. */
+/** Corsair 4000D Airflow: encendido, reset, USB-A, USB-C y jack en el techo; 7 + 2 ranuras; cristal con tornillos; dos AirGuide de 120 mm de serie. */
 export function Corsair4000D() {
   return (
     <CorsairAirflow
@@ -85,8 +104,9 @@ export function Corsair4000D() {
 }
 
 /**
- * Corsair 7000D Airflow: torre completa con el mismo frontal triangular, cuatro USB-A, cristal con bisagras,
- * cubierta de cables junto a la placa y soporte de ventiladores en el lateral delantero.
+ * Corsair 7000D Airflow: torre completa con el mismo frontal triangular y las conexiones en lo alto del frontal
+ * (botones cuadrados de encendido con luz blanca y de reset, 4 × USB-A, USB-C y jack), cristal con bisagras,
+ * cubierta de cables junto a la placa, soporte de ventiladores en el lateral y tres AirGuide de 140 mm de serie.
  */
 export function Corsair7000D() {
   const rig = useRig()
@@ -98,16 +118,16 @@ export function Corsair7000D() {
       front={1.3}
       verticalSlots={3}
       hinged
+      ioOnFront
       io={[
-        { kind: 'encendido', x: -8.4, radius: 0.8, led: '#ffffff' },
-        { kind: 'reset', x: -6.4 },
-        { kind: 'usba', x: -4.2 },
-        { kind: 'usba', x: -2.4 },
-        { kind: 'usbc', x: 0 },
-        { kind: 'usba', x: 2.4 },
-        { kind: 'usba', x: 4.2 },
-        { kind: 'jack', x: 6.4 },
-        { kind: 'testigo', x: 8 },
+        { kind: 'cuadrado', x: -9, side: 1.2, led: '#ffffff' },
+        { kind: 'usba', x: -6.6 },
+        { kind: 'usba', x: -4.8 },
+        { kind: 'usbc', x: -2.8 },
+        { kind: 'jack', x: -1 },
+        { kind: 'usba', x: 0.9 },
+        { kind: 'usba', x: 2.7 },
+        { kind: 'cuadrado', x: 4.8, side: 0.7 },
       ]}
     >
       {/* Cubierta de cables (RapidRoute) en la bandeja, delante de la placa */}

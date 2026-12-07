@@ -50,9 +50,9 @@ export function NzxtH5Flow() {
 }
 
 /**
- * Lian Li Lancool 216: frontal perforado con dos ventiladores de 160 mm detrás y una tira ARGB abajo,
- * conexiones arriba (encendido, reset, botón de luces, 2 × USB-A, USB-C y jack), barra que tapa los cables
- * junto a la placa, cubierta de la fuente perforada y patas altas.
+ * Lian Li Lancool 216: frontal de malla fina con dos ventiladores ARGB de 160 mm detrás (con aro de luz por fuera
+ * y otro alrededor del buje) y uno de 140 mm detrás; módulo de conexiones arriba (encendido, reset, 2 × USB-A, USB-C
+ * y jack), barra que tapa los cables junto a la placa y malla en el lateral de la cubierta de la fuente.
  */
 export function Lancool216() {
   const rig = useRig()
@@ -63,7 +63,6 @@ export function Lancool216() {
   const ZF = d / 2 - FRONT
   const body = paint(look.body, 0.5, 0.45)
   const boardFront = rig.bp(rig.board.u1, 0)[2]
-  const light = look.light?.color ?? '#c084fc'
   return (
     <Shell
       body={body}
@@ -77,9 +76,7 @@ export function Lancool216() {
       Foot={LongFoot}
     >
       <group position={[0, Y0 + H / 2, ZF]}>
-        <FrontPanel size={[w, H]} depth={FRONT} margin={{ side: 1.6, top: 1.6, bottom: 4.2 }} pattern="redondos" color={look.frontColor} frame={body} />
-        {/* Franja inferior con la tira de luz ARGB */}
-        <LightStrip size={[w - 3.2, 0.35, 0.2]} color={light} position={[0, -H / 2 + 2.1, FRONT + 0.02]} />
+        <FrontPanel size={[w, H]} depth={FRONT} margin={{ side: 1.6, top: 1.6, bottom: 3 }} pattern="fina" color={look.frontColor} frame={body} filter={false} />
       </group>
       <IoRow
         position={[0, h, ZF - 2.8]}
@@ -87,7 +84,6 @@ export function Lancool216() {
         items={[
           { kind: 'encendido', x: -8, radius: 0.62, led: '#ffffff' },
           { kind: 'reset', x: -6.2 },
-          { kind: 'boton', x: -5, radius: 0.28, color: '#2a2b2f' },
           { kind: 'usba', x: -2.6, tongue: '#1e3a8a' },
           { kind: 'usba', x: -0.6, tongue: '#1e3a8a' },
           { kind: 'usbc', x: 1.6 },
@@ -101,8 +97,9 @@ export function Lancool216() {
 }
 
 /**
- * Phanteks Eclipse G360A: malla fina de borde a borde con un marco estrecho, tira de luz D-RGB a lo largo
- * del canto del frontal, conexiones arriba (encendido, reset, 2 × USB-A y jack) y cristal con tornillos.
+ * Phanteks Eclipse G360A: malla fina de borde a borde (sin filtro, se ven los ventiladores), tres ventiladores D-RGB
+ * de 120 mm de serie delante, tira D-RGB en la junta entre el cristal y la cubierta de la fuente,
+ * conexiones arriba (encendido, reset, 2 × USB-A y jacks) y cristal con tornillos.
  */
 export function PhanteksG360A() {
   const rig = useRig()
@@ -126,9 +123,9 @@ export function PhanteksG360A() {
     >
       <group position={[0, Y0 + H / 2, ZF]}>
         <FrontPanel size={[w, H]} depth={FRONT} margin={{ side: 1, top: 1.2, bottom: 1.6 }} pattern="fina" color={look.frontColor} frame={paint('#101113', 0.2, 0.6)} filter={false} />
-        {/* Tira de luz por el canto del lado del cristal */}
-        <LightStrip size={[0.3, H - 2, 0.3]} color={light} position={[w / 2 - 0.45, 0, FRONT - 0.1]} />
       </group>
+      {/* Tira D-RGB en la junta entre el cristal y la cubierta de la fuente */}
+      {rig.shroudY !== null && <LightStrip size={[0.25, 0.25, d - FRONT - 2]} color={light} position={[w / 2 - 0.7, rig.shroudY + 0.15, -FRONT / 2]} />}
       <IoRow
         position={[0, h, ZF - 2.4]}
         items={[
@@ -145,9 +142,9 @@ export function PhanteksG360A() {
 }
 
 /**
- * be quiet! Pure Base 500DX: frontal de malla partido por una tira de luz vertical en el centro,
- * techo de malla con las conexiones delante (encendido, botón de luces, 2 × USB-A, USB-C y jacks),
- * cristal tintado con tornillos y cubierta de la fuente lisa.
+ * be quiet! Pure Base 500DX: frontal de dos mallas con dos tiras ARGB en la junta del centro y otra por dentro,
+ * a lo largo del techo detrás del cristal; conexiones arriba (encendido, botón de luces, 2 × USB-A, USB-C y jacks;
+ * sin reset), tres Pure Wings 2 de 140 mm de serie y cristal tintado con tornillos.
  */
 export function BeQuiet500DX() {
   const rig = useRig()
@@ -171,10 +168,14 @@ export function BeQuiet500DX() {
     >
       <group position={[0, Y0 + H / 2, ZF]}>
         <FrontPanel size={[w, H]} depth={FRONT} margin={{ side: 1.3, top: 1.4, bottom: 2 }} pattern="fina" color={look.frontColor} frame={body} />
-        {/* Columna central con la tira de luz */}
-        <Rounded args={[1.4, H - 3.4, 0.4]} radius={0.15} position={[0, 0.3, FRONT - 0.1]} material={paint('#0d0e10', 0.3, 0.5)} />
-        <LightStrip size={[0.25, H - 4, 0.2]} color={light} position={[0, 0.3, FRONT + 0.12]} />
+        {/* Junta central entre las dos mallas, con una tira ARGB a cada lado */}
+        <Rounded args={[1.6, H - 3.4, 0.4]} radius={0.15} position={[0, 0.3, FRONT - 0.1]} material={paint('#0d0e10', 0.3, 0.5)} />
+        {[-0.45, 0.45].map((x) => (
+          <LightStrip key={x} size={[0.18, H - 4, 0.2]} color={light} position={[x, 0.3, FRONT + 0.12]} />
+        ))}
       </group>
+      {/* Tira ARGB de dentro, a lo largo del techo detrás del cristal */}
+      <LightStrip size={[0.25, 0.25, d - FRONT - 4]} color={light} position={[w / 2 - 0.9, h - 0.9, -FRONT / 2]} />
       <IoRow
         position={[0, h, ZF - 2.7]}
         plate={{ size: [w - 4, 2.4], material: paint('#0b0c0d', 0.3, 0.5) }}

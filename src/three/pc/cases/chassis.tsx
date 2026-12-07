@@ -221,6 +221,7 @@ export function At({ position, rotation, children }: { position: Vec3; rotation?
 export type IoItem =
   | { kind: 'encendido'; x: number; radius?: number; color?: string; led?: string; z?: number }
   | { kind: 'reset' | 'boton'; x: number; radius?: number; color?: string; z?: number }
+  | { kind: 'cuadrado'; x: number; side: number; color?: string; led?: string; z?: number }
   | { kind: 'usba'; x: number; tongue?: string; z?: number; vertical?: boolean }
   | { kind: 'usbc'; x: number; z?: number; vertical?: boolean }
   | { kind: 'jack'; x: number; ring?: string; z?: number }
@@ -245,6 +246,13 @@ export function IoRow({ items, plate, position, rotation }: { items: IoItem[]; p
           case 'reset':
           case 'boton':
             return <Button key={key} position={at(0.02)} rotation={up} radius={item.radius ?? 0.28} color={item.color ?? '#1c1d20'} />
+          case 'cuadrado':
+            return (
+              <group key={key} position={at(0.02)}>
+                <Rounded args={[item.side, 0.16, item.side]} radius={0.06} position-y={0.08} material={paint(item.color ?? '#1c1d20', 0.7, 0.35)} />
+                {item.led && <Rounded args={[item.side + 0.18, 0.05, item.side + 0.18]} radius={0.05} material={paint(item.led, 0, 0, 2.2)} cast={false} />}
+              </group>
+            )
           case 'usba':
             return <UsbA key={key} position={at(0.05)} rotation={item.vertical ? upTurned : up} tongue={item.tongue} />
           case 'usbc':

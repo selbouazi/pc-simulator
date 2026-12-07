@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { BufferAttribute, BufferGeometry } from 'three'
 import { paint } from '../materials'
 import { useRig } from '../rigContext'
-import { IoRow, Plate, Rounded } from './chassis'
+import { IoRow, LightStrip, Plate, Rounded } from './chassis'
 import { perforatedMaterial } from './chassisMaterials'
 import { LongFoot } from './feet'
 import { Shell } from './Shell'
@@ -35,8 +35,9 @@ function facetGeometry(w: number, h: number, depth: number) {
 
 /**
  * Fractal Meshify 2 Compact: frontal de malla facetada en diagonal dentro de un marco negro biselado,
- * conexiones arriba delante (encendido, USB-C, 2 × USB-A y jack), techo con filtro de malla fina,
- * cristal tintado sujeto sin tornillos y ventilación en la cubierta de la fuente.
+ * conexiones arriba delante (encendido con su tira de luz blanca, USB-C, 2 × USB-A y jacks), techo con filtro de malla fina,
+ * cristal tintado sujeto sin tornillos, ventilación en la cubierta de la fuente y tres Dynamic X2 de serie
+ * (dos de 140 mm delante y uno de 120 mm detrás). Ni una luz RGB.
  */
 export function FractalMeshify() {
   const rig = useRig()
@@ -89,6 +90,8 @@ export function FractalMeshify() {
           { kind: 'jack', x: 5.2 },
         ]}
       />
+      {/* La única luz de la caja: una tira blanca fina junto al encendido */}
+      <LightStrip size={[2.4, 0.05, 0.12]} color="#ffffff" position={[-6.4, h + 0.05, ZF - 1.2]} />
     </Shell>
   )
 }

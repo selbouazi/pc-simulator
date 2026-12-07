@@ -11,8 +11,8 @@ const FRONT = 1.2
 function FootNorth({ x, z, height }: { x: number; z: number; height: number }) {
   return (
     <group position={[x, 0, z]}>
-      {/* Pata de metal cepillado con su taco de goma */}
-      <mesh position-y={height / 2 + 0.1} material={mat.brushed} castShadow>
+      {/* Pata de latón (en la versión gris carbón) con su taco de goma */}
+      <mesh position-y={height / 2 + 0.1} material={paint('#b8924f', 1, 0.32)} castShadow>
         <cylinderGeometry args={[1.1, 0.8, height - 0.2, 24]} />
       </mesh>
       <mesh position-y={0.05} material={mat.rubber}>
@@ -25,7 +25,7 @@ function FootNorth({ x, z, height }: { x: number; z: number; height: number }) {
 /**
  * Fractal North: cuerpo gris carbón, frontal con listones verticales de nogal macizo sobre una malla,
  * techo de malla con filtro que se saca tirando de una lengüeta de piel sintética, conexiones arriba
- * (botón de latón, tira de luz, 2 × USB-A, USB-C y jacks de auriculares y micrófono), cristal oscuro y patas de metal.
+ * (botón de latón, tira de luz, 2 × USB-A, USB-C y jacks de auriculares y micrófono), cristal oscuro, patas de latón y dos Aspect 14 de serie delante.
  */
 export function FractalNorth() {
   const rig = useRig()

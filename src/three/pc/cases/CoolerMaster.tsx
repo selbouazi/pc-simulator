@@ -7,8 +7,9 @@ import { Shell } from './Shell'
 
 /**
  * Cooler Master NR200P: caja pequeña con todos los paneles de chapa ventilada con ranuras (el cristal viene aparte),
- * frontal liso separado del chasis por una rendija por donde respira, conexiones abajo en el frontal,
- * fuente SFX delante con su alargador hasta la trasera y solo 3 ranuras de expansión.
+ * frontal liso separado del chasis por una rendija por donde respira, conexiones abajo en el frontal
+ * (encendido, 2 × USB-A y jack), dos SickleFlow de 120 mm de serie en el techo,
+ * fuente SFX delante con su alargador hasta el enchufe de la trasera y solo 3 ranuras de expansión.
  */
 export function CoolerMasterNR200P() {
   const rig = useRig()
@@ -28,6 +29,7 @@ export function CoolerMasterNR200P() {
       ventedSide="ranuras"
       ventedLeft="ranuras"
       rearPsu={false}
+      inlet="arriba"
       shroud={{ frontCut: 0 }}
       Foot={RoundFoot}
     >
@@ -41,11 +43,10 @@ export function CoolerMasterNR200P() {
           position={[0, -H / 2 + 2, FRONT]}
           rotation={[Math.PI / 2, 0, 0]}
           items={[
-            { kind: 'encendido', x: -5.6, radius: 0.55, color: '#1d1f22', led: '#ffffff' },
-            { kind: 'usbc', x: -3 },
-            { kind: 'usba', x: -0.8 },
-            { kind: 'usba', x: 1.4 },
-            { kind: 'jack', x: 3.6 },
+            { kind: 'encendido', x: -4.8, radius: 0.55, color: '#1d1f22', led: '#ffffff' },
+            { kind: 'usba', x: -1.8 },
+            { kind: 'usba', x: 0.4 },
+            { kind: 'jack', x: 2.6 },
           ]}
         />
       </group>
