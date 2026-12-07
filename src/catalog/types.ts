@@ -157,6 +157,8 @@ export interface PcCase {
   id: string
   name: string
   type: string
+  /** Medidas exteriores (mm). */
+  dimensions: { width: number; height: number; depth: number }
   maxBoard: BoardSize
   psu: PsuSize[]
   gpuMaxLength: number
