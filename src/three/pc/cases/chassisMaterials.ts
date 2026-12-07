@@ -40,9 +40,16 @@ export function perforatedMaterial(kind: Pattern, w: number, h: number, color: s
 export const darkGlass = glassMaterial.clone()
 darkGlass.color.set('#06080a')
 
+/** Metacrilato transparente (Q300L): más claro que el cristal tintado. */
+export const acrylic = glassMaterial.clone()
+acrylic.color.set('#1d252d')
+acrylic.clearcoatRoughness = 0.15
+acrylic.userData.opacityScale = 0.5
+
 /** Pone a un cristal propio la misma opacidad que el templado común (que es el que anima el despiece). */
 export function followGlass(material: MeshPhysicalMaterial) {
-  material.opacity = Math.min(1, glassMaterial.opacity * 1.08)
+  const scale = (material.userData.opacityScale as number | undefined) ?? 1.08
+  material.opacity = Math.min(1, glassMaterial.opacity * scale)
 }
 
 const woods = new Map<string, MeshStandardMaterial>()
@@ -54,4 +61,22 @@ export function woodMaterial(color: string) {
     woods.set(color, material)
   }
   return material
+}
+
+const fading = new Map<string, MeshStandardMaterial>()
+/** Chapa perforada que se desvanece con el lateral en el despiece (laterales ventilados en vez de cristal). */
+export function fadingPerforated(kind: Pattern, w: number, h: number, color: string) {
+  const key = `${kind}|${w.toFixed(1)}|${h.toFixed(1)}|${color}`
+  let material = fading.get(key)
+  if (!material) {
+    material = perforatedMaterial(kind, w, h, color).clone()
+    material.transparent = true
+    fading.set(key, material)
+  }
+  return material
+}
+
+/** Opacidad de un lateral opaco según la del cristal común (0,85 es su valor en reposo). */
+export function followFade(material: MeshStandardMaterial) {
+  material.opacity = Math.min(1, glassMaterial.opacity / 0.85)
 }

@@ -215,3 +215,98 @@ export function At({ position, rotation, children }: { position: Vec3; rotation?
     </group>
   )
 }
+
+// ------------------------------------------------------------------ piezas compuestas
+
+export type IoItem =
+  | { kind: 'encendido'; x: number; radius?: number; color?: string; led?: string; z?: number }
+  | { kind: 'reset' | 'boton'; x: number; radius?: number; color?: string; z?: number }
+  | { kind: 'usba'; x: number; tongue?: string; z?: number; vertical?: boolean }
+  | { kind: 'usbc'; x: number; z?: number; vertical?: boolean }
+  | { kind: 'jack'; x: number; ring?: string; z?: number }
+  | { kind: 'testigo'; x: number; color?: string; z?: number }
+
+/**
+ * Panel de conexiones: botones, USB, jacks y testigos en fila sobre una placa oscura.
+ * Mira a +Y (para el techo); para un frontal se gira [π/2, 0, 0].
+ */
+export function IoRow({ items, plate, position, rotation }: { items: IoItem[]; plate?: { size: [number, number]; material: Material }; position: Vec3; rotation?: Vec3 }) {
+  const up: Vec3 = [-Math.PI / 2, 0, 0]
+  const upTurned: Vec3 = [-Math.PI / 2, 0, Math.PI / 2]
+  return (
+    <group position={position} rotation={rotation}>
+      {plate && <Rounded args={[plate.size[0], 0.07, plate.size[1]]} radius={0.035} position={[0, 0.005, 0]} material={plate.material} cast={false} />}
+      {items.map((item) => {
+        const at = (lift: number): Vec3 => [item.x, lift, item.z ?? 0]
+        const key = `${item.kind}${item.x}${item.z ?? 0}`
+        switch (item.kind) {
+          case 'encendido':
+            return <Button key={key} position={at(0.02)} rotation={up} radius={item.radius ?? 0.7} color={item.color ?? '#1c1d20'} led={item.led} />
+          case 'reset':
+          case 'boton':
+            return <Button key={key} position={at(0.02)} rotation={up} radius={item.radius ?? 0.28} color={item.color ?? '#1c1d20'} />
+          case 'usba':
+            return <UsbA key={key} position={at(0.05)} rotation={item.vertical ? upTurned : up} tongue={item.tongue} />
+          case 'usbc':
+            return <UsbC key={key} position={at(0.05)} rotation={item.vertical ? upTurned : up} />
+          case 'jack':
+            return <Jack key={key} position={at(0.05)} rotation={up} ring={item.ring} />
+          case 'testigo':
+            return (
+              <mesh key={key} position={at(0.06)} rotation={up} material={paint(item.color ?? '#ffffff', 0, 0, 2)}>
+                <circleGeometry args={[0.1, 12]} />
+              </mesh>
+            )
+        }
+      })}
+    </group>
+  )
+}
+
+/**
+ * Frontal desmontable de w × h: marco liso (márgenes a los lados, arriba y abajo), chapa perforada en la ventana,
+ * filtro de polvo detrás, cantos doblados hacia el chasis y la rendija que lo separa.
+ * Su cara de atrás queda en z = 0 y la de delante en z = depth.
+ */
+export function FrontPanel({
+  size: [w, h],
+  depth,
+  margin,
+  pattern,
+  color,
+  frame,
+  filter = true,
+  corner = 0.35,
+}: {
+  size: [number, number]
+  depth: number
+  margin: { side: number; top: number; bottom: number }
+  pattern: Pattern
+  color: string
+  frame: Material
+  filter?: boolean
+  corner?: number
+}) {
+  const winW = w - 2 * margin.side
+  const winH = h - margin.top - margin.bottom
+  const winY = (margin.bottom - margin.top) / 2
+  return (
+    <group>
+      <Plate size={[w, h]} holes={[{ x: 0, y: winY, w: winW, h: winH, r: 0.5 }]} thickness={0.22} corner={corner} material={frame} position={[0, 0, depth - 0.11]} />
+      <Perforated size={[winW, winH]} kind={pattern} color={color} position={[0, winY, depth - 0.16]} />
+      {filter && <Perforated size={[winW, winH]} kind="fina" color="#08090a" position={[0, winY, Math.max(0.1, depth - 0.55)]} metalness={0.1} />}
+      {[-1, 1].map((s) => (
+        <Rounded key={`x${s}`} args={[0.2, h, depth]} radius={0.08} position={[(s * (w - 0.2)) / 2, 0, depth / 2]} material={frame} />
+      ))}
+      {[-1, 1].map((s) => (
+        <Rounded key={`y${s}`} args={[w, 0.2, depth]} radius={0.08} position={[0, (s * (h - 0.2)) / 2, depth / 2]} material={frame} />
+      ))}
+      <Plate size={[w - 0.1, h - 0.1]} holes={[{ x: 0, y: 0, w: w - 1.2, h: h - 1.2, r: 0.3 }]} thickness={0.04} material={paint('#020203', 0, 1)} position={[0, 0, 0.02]} />
+    </group>
+  )
+}
+
+/** Tira de luz (LED difuso). */
+export function LightStrip({ size, color, position, rotation, intensity = 2 }: { size: Vec3; color: string; position: Vec3; rotation?: Vec3; intensity?: number }) {
+  return <Rounded args={size} radius={Math.min(...size) * 0.45} position={position} rotation={rotation} material={paint(color, 0, 0, intensity)} cast={false} />
+}

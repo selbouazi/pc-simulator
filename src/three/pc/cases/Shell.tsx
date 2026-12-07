@@ -6,7 +6,7 @@ import { glassMaterial, mat, paint } from '../materials'
 import { useRig } from '../rigContext'
 import { ExpansionSlots, FanGrill, Hole, Perforated, Plate, Rounded, ThumbScrew, UsbA, type HoleSpec } from './chassis'
 import { useSidePanel } from './chassisHooks'
-import { followGlass, type Pattern } from './chassisMaterials'
+import { fadingPerforated, followFade, followGlass, type Pattern } from './chassisMaterials'
 
 export interface ShellConfig {
   body: Material
@@ -23,7 +23,14 @@ export interface ShellConfig {
   shroud: { frontCut: number; vent?: Pattern; sideVent?: boolean }
   /** Cristal propio (tintado) o el templado normal. */
   glass?: MeshPhysicalMaterial
-  glassScrews?: boolean
+  /** Tornillos del lateral: dos en el canto trasero o uno en cada esquina (paneles de metacrilato). */
+  glassScrews?: boolean | 'esquinas'
+  /** Lateral derecho de chapa con este dibujo de ventilación en vez de cristal. */
+  ventedSide?: Pattern
+  /** Lateral izquierdo también ventilado. */
+  ventedLeft?: Pattern
+  /** La fuente se ve por detrás (en las pequeñas va delante y solo asoma un enchufe). */
+  rearPsu?: boolean
   /** Pata del modelo (se pone en las cuatro esquinas). */
   Foot: ComponentType<{ x: number; z: number; height: number }>
   children?: ReactNode
@@ -49,8 +56,12 @@ export function Shell(config: ShellConfig) {
   const side = useSidePanel(X1 - 0.25)
   const ownGlass = config.glass
 
+  const vented = config.ventedSide ? fadingPerforated(config.ventedSide, L - 3, H - 3, config.bodyColor) : null
+  const ventedFrame = config.ventedSide ? body : null
+
   useFrame(() => {
     if (ownGlass) followGlass(ownGlass)
+    if (vented) followFade(vented)
   })
 
   // ---- techo: chapa con una ventana para la rejilla
@@ -72,11 +83,12 @@ export function Shell(config: ShellConfig) {
   const exW = 13.4 + vertical * 2.03
   const exCx = ex.x + (vertical * 2.03) / 2
   const psu = rig.psu
+  const rearPsu = config.rearPsu ?? shroudY !== null
   const rearHoles: HoleSpec[] = [
     { x: fanPos[0], y: fanPos[1] - (Y0 + H / 2), radius: fanSize * 0.48 },
     { x: ioX, y: ioY - (Y0 + H / 2), w: 4.6, h: 16.2, r: 0.1 },
     { x: exCx, y: (exTop + exBottom) / 2 - (Y0 + H / 2), w: exW, h: exTop - exBottom + 2.4, r: 0.1 },
-    { x: (psu.x0 + psu.x1) / 2, y: (psu.y0 + psu.y1) / 2 - (Y0 + H / 2), w: psu.x1 - psu.x0 + 0.2, h: psu.y1 - psu.y0 + 0.2, r: 0.1 },
+    ...(rearPsu ? [{ x: (psu.x0 + psu.x1) / 2, y: (psu.y0 + psu.y1) / 2 - (Y0 + H / 2), w: psu.x1 - psu.x0 + 0.2, h: psu.y1 - psu.y0 + 0.2, r: 0.1 }] : []),
   ]
 
   // ---- bandeja de la placa: pasacables junto al canto delantero y encima de la placa
@@ -114,7 +126,14 @@ export function Shell(config: ShellConfig) {
       <mesh position={[0, Y0 + 0.05, zc]} material={body} receiveShadow>
         <boxGeometry args={[w, 0.1, L]} />
       </mesh>
-      <Rounded args={[0.12, H, L]} radius={0.05} position={[X0 + 0.06, Y0 + H / 2, zc]} material={body} />
+      {config.ventedLeft ? (
+        <group>
+          <Plate size={[L, H]} holes={[{ x: 0, y: 0, w: L - 3, h: H - 3, r: 0.6 }]} thickness={0.12} material={body} position={[X0 + 0.06, Y0 + H / 2, zc]} rotation={[0, -Math.PI / 2, 0]} />
+          <Perforated size={[L - 3, H - 3]} kind={config.ventedLeft} color={config.bodyColor} position={[X0 + 0.04, Y0 + H / 2, zc]} rotation={[0, -Math.PI / 2, 0]} />
+        </group>
+      ) : (
+        <Rounded args={[0.12, H, L]} radius={0.05} position={[X0 + 0.06, Y0 + H / 2, zc]} material={body} />
+      )}
 
       {/* Techo: chapa con ventana, rejilla y filtro magnético */}
       <Plate size={[w, L]} holes={[{ x: 0, y: -(winZ - zc), w: winW, h: winL, r: 0.6 }]} thickness={0.1} material={body} position={[0, h - 0.05, zc]} rotation={[-Math.PI / 2, 0, 0]} />
@@ -144,6 +163,15 @@ export function Shell(config: ShellConfig) {
         <UsbA key={dy} position={[ioX + (i % 2 ? 0.8 : -0.8), ioY + dy, Z0 + 0.08]} rotation={[0, Math.PI, Math.PI / 2]} tongue={i < 3 ? '#1e3a8a' : '#b91c1c'} />
       ))}
       <Hole size={[1.5, 1.4]} position={[ioX, ioY + 5.6, Z0 + 0.08]} rotation={[0, Math.PI, 0]} />
+      {!rearPsu && (
+        // Toma de red: un alargador lleva la corriente a la fuente, que va delante.
+        <group position={[X1 - 3.5, Y0 + 2.6, Z0 - 0.1]}>
+          <Rounded args={[2.8, 2, 0.3]} radius={0.15} material={mat.plastic} />
+          <mesh position-z={-0.16} rotation-y={Math.PI} material={paint('#050506', 0, 1)}>
+            <planeGeometry args={[2, 1.2]} />
+          </mesh>
+        </group>
+      )}
       <ExpansionSlots x={ex.x} yTop={exTop} z={Z0} count={ex.y.length} vertical={vertical} body={body} />
       {[Y0 + H * 0.18, Y0 + H * 0.82].flatMap((y) => [
         <ThumbScrew key={`l${y}`} position={[X0 + 0.7, y, Z0]} rotation={[-Math.PI / 2, 0, 0]} />,
@@ -187,23 +215,40 @@ export function Shell(config: ShellConfig) {
         </group>
       )}
 
-      {/* Lateral de cristal templado con serigrafía en el borde */}
+      {/* Lateral: cristal templado con serigrafía en el borde, o chapa ventilada */}
       <group ref={side} position={[X1 - 0.25, Y0 + H / 2, zc]}>
-        <mesh material={ownGlass ?? glassMaterial} renderOrder={10}>
-          <boxGeometry args={[0.4, H - 0.3, L - 0.3]} />
-        </mesh>
-        {[
-          [H / 2 - 0.95, 0, 1.6, L - 0.3],
-          [-H / 2 + 0.95, 0, 1.6, L - 0.3],
-          [0, L / 2 - 0.95, H - 0.3, 1.6],
-          [0, -L / 2 + 0.95, H - 0.3, 1.6],
-        ].map(([y, z, sy, sz]) => (
-          <mesh key={`${y}${z}`} position={[0.21, y, z]} material={paint('#050506', 0.2, 0.3)}>
-            <boxGeometry args={[0.02, sy, sz]} />
-          </mesh>
-        ))}
-        {config.glassScrews &&
-          [-H * 0.3, H * 0.3].map((y) => <ThumbScrew key={y} position={[0.22, y, -L / 2 + 0.95]} rotation={[0, 0, -Math.PI / 2]} />)}
+        {vented && ventedFrame ? (
+          <group>
+            <Plate size={[L - 0.3, H - 0.3]} holes={[{ x: 0, y: 0, w: L - 3, h: H - 3, r: 0.6 }]} thickness={0.12} material={ventedFrame} rotation={[0, Math.PI / 2, 0]} />
+            <mesh rotation-y={Math.PI / 2} material={vented}>
+              <planeGeometry args={[L - 3, H - 3]} />
+            </mesh>
+          </group>
+        ) : (
+          <group>
+            <mesh material={ownGlass ?? glassMaterial} renderOrder={10}>
+              <boxGeometry args={[0.4, H - 0.3, L - 0.3]} />
+            </mesh>
+            {[
+              [H / 2 - 0.95, 0, 1.6, L - 0.3],
+              [-H / 2 + 0.95, 0, 1.6, L - 0.3],
+              [0, L / 2 - 0.95, H - 0.3, 1.6],
+              [0, -L / 2 + 0.95, H - 0.3, 1.6],
+            ].map(([y, z, sy, sz]) => (
+              <mesh key={`${y}${z}`} position={[0.21, y, z]} material={paint('#050506', 0.2, 0.3)}>
+                <boxGeometry args={[0.02, sy, sz]} />
+              </mesh>
+            ))}
+          </group>
+        )}
+        {config.glassScrews === 'esquinas'
+          ? [
+              [H / 2 - 1, L / 2 - 1],
+              [H / 2 - 1, -L / 2 + 1],
+              [-H / 2 + 1, L / 2 - 1],
+              [-H / 2 + 1, -L / 2 + 1],
+            ].map(([y, z]) => <ThumbScrew key={`${y}${z}`} position={[0.22, y, z]} rotation={[0, 0, -Math.PI / 2]} />)
+          : config.glassScrews && [-H * 0.3, H * 0.3].map((y) => <ThumbScrew key={y} position={[0.22, y, -L / 2 + 0.95]} rotation={[0, 0, -Math.PI / 2]} />)}
       </group>
 
       {config.children}
