@@ -4,7 +4,8 @@ import type { Group, Material } from 'three'
 import type { Vec3 } from '../../types'
 import { simClock } from '../simClock'
 import { ON_BOARD } from './dims'
-import { useFrameGeometry } from './geometry'
+import { Logo } from './cases/chassis'
+import { useBladeGeometry, useFrameGeometry } from './geometry'
 import type { FanLook } from './looks'
 import { mat, paint } from './materials'
 import { useRig } from './rigContext'
@@ -44,25 +45,27 @@ interface FanProps {
 }
 
 /**
- * Ventilador axial con marco, aspas inclinadas, buje y brazos del motor.
+ * Ventilador axial con marco, aspas curvas que se barren hacia atrás, buje con la pegatina de la marca
+ * y brazos del motor; según el modelo, aro de luz, aletas en las esquinas o tacos de goma.
  * Modelado mirando a +Z; gira con el reloj de la simulación (respeta la pausa).
  */
 export function Fan({ size = 12, blades: bladeCount = 7, speed = 1.2, frame = true, bladeMaterial, look }: FanProps) {
   const blades = look?.bladeCount ?? bladeCount
   const frameMaterial = look ? paint(look.frame, 0.05, 0.6) : mat.fanFrame
-  const bladesMaterial = bladeMaterial ?? (look ? paint(look.blades, 0, look.ring ? 0.3 : 0.55) : mat.fanBlade)
+  const bladesMaterial = bladeMaterial ?? (look ? paint(look.blades, 0, look.ring ? 0.3 : 0.72) : mat.fanBlade)
   const rotor = useRef<Group>(null)
   const depth = size * 0.21
   const radius = size * 0.47
   const hub = size * 0.16
   const frameGeometry = useFrameGeometry(size, radius, depth)
+  const bladeGeometry = useBladeGeometry(hub, radius - 0.12, depth * 0.85, blades, look?.bladeWidth)
   const angles = useMemo(() => Array.from({ length: blades }, (_, i) => (i / blades) * Math.PI * 2), [blades])
 
   useFrame(() => {
     if (rotor.current) rotor.current.rotation.z = -simClock.time * speed * Math.PI * 2
   })
 
-  const bladeLength = radius - hub - 0.15
+  const corner = size / 2 - 0.55
   return (
     <group>
       {frame && <mesh geometry={frameGeometry} material={frameMaterial} castShadow receiveShadow />}
@@ -78,12 +81,24 @@ export function Fan({ size = 12, blades: bladeCount = 7, speed = 1.2, frame = tr
           <cylinderGeometry args={[hub, hub, depth * 0.8, 40]} />
         </mesh>
         {angles.map((angle) => (
-          <group key={angle} rotation-z={angle}>
-            <mesh position={[hub + bladeLength / 2, 0, 0]} rotation={[0.55, 0, 0.1]} material={bladesMaterial} castShadow>
-              <boxGeometry args={[bladeLength, size * 0.22, 0.09]} />
-            </mesh>
-          </group>
+          <mesh key={angle} rotation-z={angle} geometry={bladeGeometry} material={bladesMaterial} castShadow />
         ))}
+        {/* Pegatina del buje con la marca (o el buje iluminado) */}
+        <mesh position-z={depth * 0.41} material={look?.hubLight ? paint(look.hubLight, 0, 0, 1.4) : paint(look?.hub ?? '#20242a', 0.3, 0.4)}>
+          <circleGeometry args={[hub * 0.85, 32]} />
+        </mesh>
+        {look?.hubText && !look.hubLight && (
+          <Logo
+            text={look.hubText.text}
+            width={Math.min(hub * 1.45, look.hubText.text.length * hub * 0.24)}
+            color={look.hubText.color}
+            font={look.hubText.font}
+            weight={look.hubText.weight}
+            italic={look.hubText.italic}
+            spacing={look.hubText.spacing}
+            position={[0, 0, depth * 0.41 + 0.01]}
+          />
+        )}
       </group>
       {frame && look?.ring && (
         <mesh position-z={depth / 2 + 0.02} material={paint(look.ring, 0, 0, 1.6)}>
@@ -111,10 +126,16 @@ export function Fan({ size = 12, blades: bladeCount = 7, speed = 1.2, frame = tr
             </group>
           )
         })}
-      {/* Pegatina del buje (o el buje iluminado) */}
-      <mesh position-z={depth * 0.41} material={look?.hubLight ? paint(look.hubLight, 0, 0, 1.4) : paint(look?.hub ?? '#20242a', 0.3, 0.4)}>
-        <circleGeometry args={[hub * 0.85, 32]} />
-      </mesh>
+      {frame &&
+        look?.pads &&
+        // Tacos de goma en las esquinas, por delante y por detrás.
+        [-1, 1].flatMap((sx) =>
+          [-1, 1].map((sy) => (
+            <mesh key={`p${sx}${sy}`} position={[sx * corner, sy * corner, 0]} material={paint(look.pads as string, 0, 0.85)}>
+              <boxGeometry args={[1.25, 1.25, depth + 0.24]} />
+            </mesh>
+          )),
+        )}
     </group>
   )
 }

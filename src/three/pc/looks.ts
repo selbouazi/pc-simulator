@@ -8,6 +8,8 @@ export interface FanLook {
   frame: string
   blades: string
   bladeCount: number
+  /** Anchura de las aspas respecto a la normal (las Arctic P son muy anchas). */
+  bladeWidth?: number
   /** Aro de luz ARGB por fuera. */
   ring?: string
   /** Segundo aro de luz alrededor del buje (Lian Li). */
@@ -18,33 +20,43 @@ export interface FanLook {
   vanes?: boolean
   /** Color de la pegatina del buje. */
   hub?: string
+  /** Marca impresa en la pegatina del buje. */
+  hubText?: Badge
+  /** Tacos de goma antivibración en las esquinas (Noctua). */
+  pads?: string
 }
 
 const BLACK_FAN: FanLook = { frame: '#141619', blades: '#1a1c20', bladeCount: 7 }
-/** Noctua: marco beis y aspas marrones, inconfundible. */
-const NOCTUA_FAN: FanLook = { frame: '#d6c1a3', blades: '#6d4a3a', bladeCount: 7 }
-const NOCTUA_BLACK: FanLook = { frame: '#1b1b1d', blades: '#232326', bladeCount: 7 }
+/** Noctua: marco beis, aspas marrones, tacos de goma marrones y su pegatina en el buje. */
+const NOCTUA_FAN: FanLook = { frame: '#d6c1a3', blades: '#6d4a3a', bladeCount: 7, hub: '#d6c1a3', hubText: { text: 'NOCTUA', color: '#5a3b2e', weight: 800, spacing: 0.08 }, pads: '#7a5141' }
+const NOCTUA_BLACK: FanLook = { frame: '#1b1b1d', blades: '#232326', bladeCount: 7, pads: '#141416' }
+const ARCTIC_TEXT: Badge = { text: 'ARCTIC', color: '#e5e7eb', weight: 800, spacing: 0.1 }
+const FRACTAL_TEXT: Badge = { text: 'FRACTAL', color: '#111214', weight: 700, spacing: 0.1 }
+const CORSAIR_TEXT: Badge = { text: 'CORSAIR', color: '#9ca3af', weight: 800, spacing: 0.12 }
+const LIAN_LI_TEXT: Badge = { text: 'LIAN LI', color: '#c9ccd1', weight: 800, spacing: 0.1 }
 
 export const fanLooks: Record<string, FanLook> = {
-  'fan-01': { frame: '#121315', blades: '#17181b', bladeCount: 7 },
-  'fan-02': { frame: '#121315', blades: '#17181b', bladeCount: 7 },
-  'fan-03': { frame: '#d6c1a3', blades: '#6d4a3a', bladeCount: 7 },
+  // Arctic P: cinco aspas muy anchas, pensadas para empujar el aire a presión.
+  'fan-01': { frame: '#121315', blades: '#17181b', bladeCount: 5, bladeWidth: 1.25, hub: '#17181b', hubText: ARCTIC_TEXT },
+  'fan-02': { frame: '#121315', blades: '#17181b', bladeCount: 5, bladeWidth: 1.25, hub: '#17181b', hubText: ARCTIC_TEXT },
+  // Las A12x25 llevan nueve aspas; las A14, siete.
+  'fan-03': { ...NOCTUA_FAN, bladeCount: 9 },
   'fan-04': NOCTUA_FAN,
   // Aspas blancas translúcidas con luz y aro ARGB.
   'fan-05': { frame: '#141619', blades: '#e8ecf2', bladeCount: 9, ring: '#8ab4ff' },
   // De serie con las cajas.
-  'fan-06': { frame: '#111214', blades: '#141518', bladeCount: 7, hub: '#2b2d31' },
-  'fan-07': { frame: '#121315', blades: '#17181b', bladeCount: 7 },
-  'fan-08': { frame: '#0e0f10', blades: '#141516', bladeCount: 7, hub: '#e5e7eb' },
-  'fan-09': { frame: '#0e0f10', blades: '#141516', bladeCount: 7, hub: '#e5e7eb' },
-  'fan-10': { frame: '#101010', blades: '#151515', bladeCount: 9, hub: '#1c1c1c' },
-  'fan-11': { frame: '#0f1012', blades: '#141518', bladeCount: 9, vanes: true, hub: '#1a1b1d' },
-  'fan-12': { frame: '#111214', blades: '#16171a', bladeCount: 7, hub: '#1f2023' },
+  'fan-06': { frame: '#111214', blades: '#141518', bladeCount: 7, hub: '#2b2d31', hubText: { text: 'COOLER MASTER', color: '#c9ccd1', weight: 700, spacing: 0.06 } },
+  'fan-07': { frame: '#121315', blades: '#17181b', bladeCount: 7, hub: '#1c1d20', hubText: { text: 'COOLER MASTER', color: '#9ca3af', weight: 700, spacing: 0.06 } },
+  'fan-08': { frame: '#0e0f10', blades: '#141516', bladeCount: 7, hub: '#e5e7eb', hubText: FRACTAL_TEXT },
+  'fan-09': { frame: '#0e0f10', blades: '#141516', bladeCount: 7, hub: '#e5e7eb', hubText: FRACTAL_TEXT },
+  'fan-10': { frame: '#101010', blades: '#151515', bladeCount: 9, hub: '#1c1c1c', hubText: { ...FRACTAL_TEXT, color: '#9ca3af' } },
+  'fan-11': { frame: '#0f1012', blades: '#141518', bladeCount: 9, vanes: true, hub: '#1a1b1d', hubText: CORSAIR_TEXT },
+  'fan-12': { frame: '#111214', blades: '#16171a', bladeCount: 7, hub: '#1f2023', hubText: { text: 'NZXT', color: '#f3f4f6', weight: 800, spacing: 0.14 } },
   'fan-13': { frame: '#0f1012', blades: '#1d1f24', bladeCount: 9, ring: '#c084fc', innerRing: '#60a5fa' },
-  'fan-14': { frame: '#0f1012', blades: '#16171a', bladeCount: 9 },
+  'fan-14': { frame: '#0f1012', blades: '#16171a', bladeCount: 9, hub: '#1a1b1d', hubText: LIAN_LI_TEXT },
   'fan-15': { frame: '#121315', blades: '#d8dde6', bladeCount: 7, ring: '#60a5fa', hubLight: '#93c5fd' },
-  'fan-16': { frame: '#121314', blades: '#18191b', bladeCount: 7, hub: '#9ca3af' },
-  'fan-17': { frame: '#0f1012', blades: '#141518', bladeCount: 9, vanes: true, hub: '#1a1b1d' },
+  'fan-16': { frame: '#121314', blades: '#18191b', bladeCount: 7, hub: '#9ca3af', hubText: { text: 'be quiet!', color: '#111214', weight: 800 } },
+  'fan-17': { frame: '#0f1012', blades: '#141518', bladeCount: 9, vanes: true, hub: '#1a1b1d', hubText: CORSAIR_TEXT },
 }
 
 // ---------------------------------------------------------------- cajas
@@ -252,7 +264,7 @@ export const coolerLooks: Record<string, CoolerLook> = {
   // NH-L9x65: pila de aletas paralela a la placa con dos tubos en U y un NF-A9x14 encima.
   'cool-03': { fins: '#c3c8ce', cap: '#c3c8ce', fan: NOCTUA_FAN, pipes: '#cfd3d8', pipeCount: 2, low: 'apilado' },
   // Hyper 212 Black Edition: todo negro, cuatro tubos y tapa cepillada con el logo.
-  'cool-04': { fins: '#1a1b1e', cap: '#0f1012', fan: BLACK_FAN, pipes: '#2b2d31', pipeCount: 4, top: 'lisa', topText: { text: 'COOLER MASTER', color: '#9ca3af', weight: 700, spacing: 0.08 }, clips: '#16171a' },
+  'cool-04': { fins: '#1a1b1e', cap: '#0f1012', fan: { ...BLACK_FAN, hub: '#1c1d20', hubText: { text: 'COOLER MASTER', color: '#9ca3af', weight: 700, spacing: 0.06 } }, pipes: '#2b2d31', pipeCount: 4, top: 'lisa', topText: { text: 'COOLER MASTER', color: '#9ca3af', weight: 700, spacing: 0.08 }, clips: '#16171a' },
   // NH-U12S: cinco tubos niquelados, logo grabado en la aleta de arriba y grapas de acero.
   'cool-05': { fins: '#c3c8ce', cap: '#b8bec5', fan: NOCTUA_FAN, pipes: '#cfd3d8', pipeCount: 5, top: 'aleta', topText: NOCTUA_TEXT, clips: '#d1d5db' },
   // Peerless Assassin 120 SE: aletas plateadas, seis tubos y dos tapas negras con estrías.
@@ -262,7 +274,7 @@ export const coolerLooks: Record<string, CoolerLook> = {
   // Dark Rock Pro 5: todo negro, siete tubos y una tapa facetada que cubre las dos torres.
   'cool-08': { fins: '#141517', cap: '#1d1f22', fan: { ...NOCTUA_BLACK, bladeCount: 7 }, pipes: '#141517', pipeCount: 7, top: 'facetas', topText: { text: 'be quiet!', color: '#c9ccd1', weight: 800 } },
   // Liquid Freezer III 240: bomba cuadrada con ventilador para el VRM y radiador de 38 mm.
-  'cool-09': { fins: '#141517', cap: '#141517', fan: BLACK_FAN, pipes: '#141517', pump: 'ventilador', pumpText: { text: 'ARCTIC', color: '#e5e7eb', weight: 800, spacing: 0.1 }, radiatorThickness: 3.8 },
+  'cool-09': { fins: '#141517', cap: '#141517', fan: { ...BLACK_FAN, bladeCount: 5, bladeWidth: 1.25, hub: '#17181b', hubText: ARCTIC_TEXT }, pipes: '#141517', pump: 'ventilador', pumpText: { text: 'ARCTIC', color: '#e5e7eb', weight: 800, spacing: 0.1 }, radiatorThickness: 3.8 },
   // Kraken Elite 360: bomba redonda con pantalla LCD y ventiladores F120 RGB Core.
   'cool-10': { fins: '#141517', cap: '#141517', fan: { ...BLACK_FAN, ring: '#c4b5fd', bladeCount: 9 }, pipes: '#141517', pump: 'pantalla', pumpText: { text: 'NZXT', color: '#e5e7eb', weight: 800, spacing: 0.12 } },
 }
