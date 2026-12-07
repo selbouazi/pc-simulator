@@ -250,3 +250,78 @@ export function createSoftDot() {
   ctx.fillRect(0, 0, 64, 64)
   return toTexture(canvas)
 }
+
+function repeating(canvas: HTMLCanvasElement, color = false) {
+  const texture = toTexture(canvas, color)
+  texture.wrapS = RepeatWrapping
+  texture.wrapT = RepeatWrapping
+  return texture
+}
+
+/** Malla de triángulos alternos (frontal de la 4000D o la 7000D). Se usa como alphaMap. */
+export function createTriangleAlpha(cells = 18) {
+  const size = 512
+  const { canvas, ctx } = canvas2d(size, size)
+  ctx.fillStyle = '#fff'
+  ctx.fillRect(0, 0, size, size)
+  ctx.fillStyle = '#000'
+  const step = size / cells
+  const gap = step * 0.16
+  for (let row = 0; row < cells; row++) {
+    for (let col = -1; col <= cells; col++) {
+      const x = col * step + (row % 2 ? step / 2 : 0)
+      const y = row * step
+      const up = (col + row) % 2 === 0
+      ctx.beginPath()
+      if (up) {
+        ctx.moveTo(x + gap, y + step - gap / 2)
+        ctx.lineTo(x + step / 2, y + gap)
+        ctx.lineTo(x + step - gap, y + step - gap / 2)
+      } else {
+        ctx.moveTo(x + gap, y + gap / 2)
+        ctx.lineTo(x + step / 2, y + step - gap)
+        ctx.lineTo(x + step - gap, y + gap / 2)
+      }
+      ctx.closePath()
+      ctx.fill()
+    }
+  }
+  return repeating(canvas)
+}
+
+/** Ranuras alargadas (laterales de chapa ventilada). Se usa como alphaMap. */
+export function createSlotAlpha(rows = 40) {
+  const size = 512
+  const { canvas, ctx } = canvas2d(size, size)
+  ctx.fillStyle = '#fff'
+  ctx.fillRect(0, 0, size, size)
+  ctx.fillStyle = '#000'
+  const step = size / rows
+  for (let row = 0; row < rows; row++) {
+    const offset = row % 2 ? 40 : 0
+    for (let x = -40 + offset; x < size; x += 80) {
+      ctx.beginPath()
+      ctx.roundRect(x + 6, row * step + step * 0.25, 68, step * 0.5, step * 0.25)
+      ctx.fill()
+    }
+  }
+  return repeating(canvas)
+}
+
+/** Veta de madera para los listones del frontal (nogal o roble). */
+export function createWoodTexture(base: string) {
+  const { canvas, ctx } = canvas2d(128, 1024)
+  const rand = seeded(17)
+  ctx.fillStyle = base
+  ctx.fillRect(0, 0, 128, 1024)
+  for (let i = 0; i < 70; i++) {
+    const x = rand() * 128
+    ctx.strokeStyle = `rgba(${rand() > 0.5 ? '30,16,8' : '255,220,170'}, ${0.08 + rand() * 0.14})`
+    ctx.lineWidth = 0.6 + rand() * 2.4
+    ctx.beginPath()
+    ctx.moveTo(x, 0)
+    for (let y = 0; y <= 1024; y += 64) ctx.lineTo(x + Math.sin(y * 0.01 + i) * (2 + rand() * 4), y)
+    ctx.stroke()
+  }
+  return toTexture(canvas)
+}
