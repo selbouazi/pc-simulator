@@ -8,8 +8,16 @@ export interface FanLook {
   frame: string
   blades: string
   bladeCount: number
-  /** Aro de luz ARGB. */
+  /** Aro de luz ARGB por fuera. */
   ring?: string
+  /** Segundo aro de luz alrededor del buje (Lian Li). */
+  innerRing?: string
+  /** Buje que se ilumina (aspas translúcidas con LED en el centro). */
+  hubLight?: string
+  /** Aletas antivórtice en las esquinas del marco (AirGuide de Corsair). */
+  vanes?: boolean
+  /** Color de la pegatina del buje. */
+  hub?: string
 }
 
 const BLACK_FAN: FanLook = { frame: '#141619', blades: '#1a1c20', bladeCount: 7 }
@@ -24,6 +32,19 @@ export const fanLooks: Record<string, FanLook> = {
   'fan-04': NOCTUA_FAN,
   // Aspas blancas translúcidas con luz y aro ARGB.
   'fan-05': { frame: '#141619', blades: '#e8ecf2', bladeCount: 9, ring: '#8ab4ff' },
+  // De serie con las cajas.
+  'fan-06': { frame: '#111214', blades: '#141518', bladeCount: 7, hub: '#2b2d31' },
+  'fan-07': { frame: '#121315', blades: '#17181b', bladeCount: 7 },
+  'fan-08': { frame: '#0e0f10', blades: '#141516', bladeCount: 7, hub: '#e5e7eb' },
+  'fan-09': { frame: '#0e0f10', blades: '#141516', bladeCount: 7, hub: '#e5e7eb' },
+  'fan-10': { frame: '#101010', blades: '#151515', bladeCount: 9, hub: '#1c1c1c' },
+  'fan-11': { frame: '#0f1012', blades: '#141518', bladeCount: 9, vanes: true, hub: '#1a1b1d' },
+  'fan-12': { frame: '#111214', blades: '#16171a', bladeCount: 7, hub: '#1f2023' },
+  'fan-13': { frame: '#0f1012', blades: '#1d1f24', bladeCount: 9, ring: '#c084fc', innerRing: '#60a5fa' },
+  'fan-14': { frame: '#0f1012', blades: '#16171a', bladeCount: 9 },
+  'fan-15': { frame: '#121315', blades: '#d8dde6', bladeCount: 7, ring: '#60a5fa', hubLight: '#93c5fd' },
+  'fan-16': { frame: '#121314', blades: '#18191b', bladeCount: 7, hub: '#9ca3af' },
+  'fan-17': { frame: '#0f1012', blades: '#141518', bladeCount: 9, vanes: true, hub: '#1a1b1d' },
 }
 
 // ---------------------------------------------------------------- cajas

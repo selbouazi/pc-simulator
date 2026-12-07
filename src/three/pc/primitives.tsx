@@ -88,10 +88,30 @@ export function Fan({ size = 12, blades: bladeCount = 7, speed = 1.2, frame = tr
           <ringGeometry args={[radius - 0.15, radius + 0.05, 64]} />
         </mesh>
       )}
-      {/* Pegatina del buje */}
-      <mesh position-z={depth * 0.41}>
+      {look?.innerRing && (
+        <mesh position-z={depth * 0.42} material={paint(look.innerRing, 0, 0, 1.6)}>
+          <ringGeometry args={[hub * 1.02, hub * 1.18, 48]} />
+        </mesh>
+      )}
+      {frame &&
+        look?.vanes &&
+        // Aletas en las cuatro esquinas que encauzan el aire.
+        [0, 1, 2, 3].map((i) => {
+          const a = (i / 4) * Math.PI * 2 + Math.PI / 4
+          const r = size * 0.6
+          return (
+            <group key={`v${i}`} position={[Math.cos(a) * r, Math.sin(a) * r, depth / 2 - 0.05]} rotation-z={a}>
+              {[-0.5, 0, 0.5].map((o) => (
+                <mesh key={o} position={[0, o, 0]} material={frameMaterial}>
+                  <boxGeometry args={[size * 0.09, 0.08, 0.5]} />
+                </mesh>
+              ))}
+            </group>
+          )
+        })}
+      {/* Pegatina del buje (o el buje iluminado) */}
+      <mesh position-z={depth * 0.41} material={look?.hubLight ? paint(look.hubLight, 0, 0, 1.4) : paint(look?.hub ?? '#20242a', 0.3, 0.4)}>
         <circleGeometry args={[hub * 0.85, 32]} />
-        <meshStandardMaterial color="#20242a" roughness={0.4} metalness={0.3} />
       </mesh>
     </group>
   )
