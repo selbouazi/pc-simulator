@@ -8,6 +8,7 @@ import { InfoPanel } from './ui/InfoPanel'
 import { ProgressBar, SceneNav } from './ui/SceneNav'
 import { ScrollHint } from './ui/ScrollHint'
 import { TopBar } from './ui/TopBar'
+import { Builder } from './ui/builder/Builder'
 
 const Experience = lazy(() => import('./three/Experience'))
 
@@ -56,6 +57,7 @@ export default function App() {
       <InfoPanel />
       <ScrollHint />
       <FadeOnSceneChange />
+      <Builder />
 
       {/* Pista de scroll: su altura define la línea de tiempo global. */}
       <div ref={track} style={{ height: `${SCENE_COUNT * SCREENS_PER_SCENE * 100}vh` }} aria-hidden="true" />

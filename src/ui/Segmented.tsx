@@ -6,7 +6,8 @@ interface Option<T extends string> {
 interface SegmentedProps<T extends string> {
   name: string
   legend: string
-  value: T
+  /** null si no hay ninguna opción elegida. */
+  value: T | null
   options: Option<T>[]
   onChange: (value: T) => void
   /** Color del indicador de la opción elegida. */

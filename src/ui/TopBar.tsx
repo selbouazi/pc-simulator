@@ -7,8 +7,10 @@ const pcAccent = (pc: PcId) => (pc === 'A' ? 'var(--color-pc-a)' : 'var(--color-
 
 export function TopBar() {
   const [settingsOpen, setSettingsOpen] = useState(false)
-  const pc = useAppStore((s) => s.pc)
+  const preset = useAppStore((s) => s.preset)
   const setPc = useAppStore((s) => s.setPc)
+  const builderOpen = useAppStore((s) => s.builderOpen)
+  const setBuilderOpen = useAppStore((s) => s.setBuilderOpen)
   const paused = useAppStore((s) => s.paused)
   const togglePaused = useAppStore((s) => s.togglePaused)
 
@@ -25,15 +27,26 @@ export function TopBar() {
 
         <Segmented<PcId>
           name="pc"
-          legend="Elige el PC"
-          value={pc}
+          legend="Elige un montaje de ejemplo"
+          value={preset}
           onChange={setPc}
           accent={pcAccent}
           options={[
-            { value: 'A', label: 'PC A · iGPU' },
-            { value: 'B', label: 'PC B · GPU dedicada' },
+            { value: 'A', label: 'Ejemplo A · iGPU' },
+            { value: 'B', label: 'Ejemplo B · GPU dedicada' },
           ]}
         />
+
+        <button
+          type="button"
+          onClick={() => setBuilderOpen(!builderOpen)}
+          aria-expanded={builderOpen}
+          className={`rounded-lg px-3 py-1.5 text-xs font-semibold ring-1 ${
+            preset === null ? 'bg-flow-datos text-ink-950 ring-flow-datos' : 'bg-ink-800/90 text-white ring-flow-datos/60 hover:bg-ink-700'
+          }`}
+        >
+          {preset === null ? 'Tu PC · editar' : 'Monta tu PC'}
+        </button>
 
         <div className="hidden items-center gap-2 lg:flex">
           <SecondaryControls />
