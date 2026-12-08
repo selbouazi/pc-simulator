@@ -8,7 +8,7 @@ Se pueden comparar dos PCs:
 
 La idea es que todo sea un único objeto 3D que nunca se corta: la cámara se acerca, las piezas se abren y cada escena nace de la anterior.
 
-> **Estado:** fase 6 de 8 terminada. Cada visitante puede montar su propio PC con piezas reales, que se ven en 3D con su aspecto y medidas, y el recorrido ya enseña la energía, el encendido, el arranque, cómo se abre un programa y el interior de la CPU con sus núcleos e hilos, y una lupa dentro de la RAM (celdas que pierden carga y se refrescan) y del SSD (el controlador reparte los datos entre chips NAND y gana a un disco duro), y cómo la gráfica construye un fotograma por etapas mientras la CPU y la GPU compiten por dibujarlo. A las escenas del calor y el transistor les faltan todavía sus animaciones propias.
+> **Estado:** fase 7 de 8 terminada. Cada visitante puede montar su propio PC con piezas reales, que se ven en 3D con su aspecto y medidas, y el recorrido ya enseña la energía, el encendido, el arranque, cómo se abre un programa y el interior de la CPU con sus núcleos e hilos, y una lupa dentro de la RAM (celdas que pierden carga y se refrescan) y del SSD (el controlador reparte los datos entre chips NAND y gana a un disco duro), cómo la gráfica construye un fotograma por etapas mientras la CPU y la GPU compiten por dibujarlo, el calor (se elige la carga y suben las temperaturas, aceleran los ventiladores y el aire entra frío y sale caliente) y un transistor por dentro con las puertas lógicas y un sumador de 1 bit. Queda el pulido final.
 
 ## Qué hay ahora mismo
 
@@ -148,11 +148,15 @@ src/
 │       ├── Desk.tsx         # Monitor, teclado y ratón; lo que enseña la pantalla
 │       ├── cpuDiagram.ts    # Esquema del chip y ciclo de instrucción, dibujados en canvas
 │       ├── Flows.tsx        # Lo que viaja por cables y pistas: energía, señales y datos
-│       ├── SceneLens.tsx    # Lupa de la RAM, el SSD y la gráfica, pegada a la cámara
+│       ├── SceneLens.tsx    # Lupa de la RAM, el SSD, la gráfica, el calor y el transistor, pegada a la cámara
 │       ├── memoryDiagram.ts # Lupa de la memoria: celdas, refresco, chips NAND y carrera con un disco duro
 │       ├── gpuDiagram.ts    # Lupa de la gráfica: CPU contra GPU y camino de los datos
 │       ├── frameSequence.ts # Guion de un fotograma, compartido por la torre, el monitor y la lupa
 │       ├── frameScreen.ts   # El monitor construye el fotograma etapa a etapa
+│       ├── thermal.ts       # Modelo térmico: carga, temperaturas, potencia y ventiladores
+│       ├── Heat.tsx         # Mapa térmico sobre las piezas que más calientan
+│       ├── heatDiagram.ts   # Lupa del calor: termómetros, ventiladores y potencia
+│       ├── transistorDiagram.ts # Lupa del transistor: MOSFET, puertas lógicas y sumador de 1 bit
 │       ├── bootSequence.ts  # Guion del encendido, compartido por la torre y el monitor
 │       ├── programSequence.ts # Guion de abrir un programa y sus capas de software
 │       ├── PartLabels.tsx   # Etiquetas y tarjeta flotante (HTML encima del lienzo)
@@ -200,7 +204,7 @@ Las coordenadas 3D están en centímetros. La torre está centrada en el origen,
 4. ~~Programas y CPU (escenas 6, 7 y 8)~~
 5. ~~Memoria y almacenamiento (escenas 9 y 10)~~
 6. ~~Gráfica (escena 11)~~
-7. Calor y transistor (escenas 12, 13 y 14)
+7. ~~Calor y transistor (escenas 12, 13 y 14)~~
 8. Pulido: rendimiento, móvil, accesibilidad, sonido, créditos y pantalla de carga
 
 ## Modelos 3D
