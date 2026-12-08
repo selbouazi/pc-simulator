@@ -34,6 +34,19 @@ const ssdLooks: Record<string, SsdLook> = {
   'ssd-04': { sticker: '#121316', band: '#2a8fd8', brand: SAMSUNG, model: { text: '970 EVO Plus', color: '#e5e7eb', weight: 600 }, sub: 'NVMe M.2' },
   'ssd-05': { sticker: '#0b0c0e', band: '#3a3d42', brand: SAMSUNG, model: { text: '990 PRO', color: '#f3f4f6', weight: 700, spacing: 0.08 }, sub: 'NVMe M.2 SSD' },
   'ssd-06': { sticker: '#151618', band: '#8b9097', brand: { text: 'Crucial', color: '#c9ccd1', weight: 700, font: 'Georgia, serif' }, model: { text: 'T705', color: '#e5e7eb', weight: 800, spacing: 0.06 }, sub: 'PCIe Gen5 NVMe' },
+  // Ampliación del catálogo
+  'ssd-07': { sticker: '#121316', band: '#2a8fd8', body: '#1e2024', brand: SAMSUNG, model: { text: '870 EVO', color: '#e5e7eb', weight: 600 }, sub: 'SATA SSD' },
+  'ssd-08': { sticker: '#141820', band: '#2f6fd6', body: '#24272c', brand: { text: 'Crucial', color: '#f3f4f6', weight: 700, font: 'Georgia, serif' }, model: { text: 'BX500', color: '#f3f4f6', weight: 800 }, sub: 'SSD · 3D NAND' },
+  'ssd-09': { sticker: '#1f5fae', band: '#0f2f5c', body: '#1a1c20', brand: { text: 'WD', color: '#ffffff', weight: 900 }, model: { text: 'Blue SA510', color: '#ffffff', weight: 600 }, sub: 'SATA SSD' },
+  'ssd-10': { sticker: '#1c1d20', band: '#5b5e63', brand: { text: 'Kingston', color: '#f3f4f6', weight: 800, italic: true }, model: { text: 'NV2', color: '#e5e7eb', weight: 300, spacing: 0.05 }, sub: 'NVMe PCIe 4.0' },
+  'ssd-11': { sticker: '#141820', band: '#2f6fd6', brand: { text: 'Crucial', color: '#f3f4f6', weight: 700, font: 'Georgia, serif' }, model: { text: 'P3 Plus', color: '#f3f4f6', weight: 800 }, sub: 'PCIe Gen4 NVMe' },
+  'ssd-12': { sticker: '#0e0f11', band: '#3a3d42', brand: { text: 'WD_BLACK', color: '#ffffff', weight: 900 }, model: { text: 'SN850X', color: '#e5e7eb', weight: 700 }, sub: 'NVMe SSD' },
+  'ssd-13': { sticker: '#121316', band: '#2a8fd8', brand: SAMSUNG, model: { text: '980', color: '#e5e7eb', weight: 600 }, sub: 'NVMe M.2' },
+  'ssd-14': { sticker: '#1c1d20', band: '#c7cbd1', brand: { text: 'Kingston', color: '#f3f4f6', weight: 800, italic: true }, model: { text: 'KC3000', color: '#e5e7eb', weight: 600, spacing: 0.05 }, sub: 'NVMe PCIe 4.0' },
+  'ssd-15': { sticker: '#121316', band: '#f59e0b', brand: { text: 'Lexar', color: '#f3f4f6', weight: 800 }, model: { text: 'NM790', color: '#e5e7eb', weight: 700 }, sub: 'PCIe 4.0 NVMe' },
+  'ssd-16': { sticker: '#141517', band: '#dc2626', body: '#1f2125', brand: { text: 'SEAGATE', color: '#e5e7eb', weight: 800, spacing: 0.1 }, model: { text: 'FireCuda 530', color: '#ef4444', weight: 700 }, sub: 'NVMe PCIe Gen4' },
+  'ssd-17': { sticker: '#0b0c0e', band: '#3a3d42', brand: SAMSUNG, model: { text: '9100 PRO', color: '#f3f4f6', weight: 700, spacing: 0.08 }, sub: 'PCIe 5.0 NVMe' },
+  'ssd-18': { sticker: '#151618', band: '#facc15', body: '#1c1d20', brand: { text: 'CORSAIR', color: '#e5e7eb', weight: 800, spacing: 0.12 }, model: { text: 'MP700 PRO', color: '#e5e7eb', weight: 800, spacing: 0.06 }, sub: 'PCIe Gen5 NVMe' },
 }
 
 const fallback: SsdLook = { sticker: '#16181b', brand: { text: 'SSD', color: '#e5e7eb', weight: 800 }, model: { text: 'NVMe', color: '#e5e7eb', weight: 600 } }

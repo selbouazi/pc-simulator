@@ -57,6 +57,18 @@ export const fanLooks: Record<string, FanLook> = {
   'fan-15': { frame: '#121315', blades: '#d8dde6', bladeCount: 7, ring: '#60a5fa', hubLight: '#93c5fd' },
   'fan-16': { frame: '#121314', blades: '#18191b', bladeCount: 7, hub: '#9ca3af', hubText: { text: 'be quiet!', color: '#111214', weight: 800 } },
   'fan-17': { frame: '#0f1012', blades: '#141518', bladeCount: 9, vanes: true, hub: '#1a1b1d', hubText: CORSAIR_TEXT },
+  // Ampliación del catálogo
+  'fan-18': { frame: '#4b4f55', blades: '#3a3d42', bladeCount: 7, hub: '#4b4f55', hubText: { text: 'NOCTUA', color: '#c9ccd1', weight: 800, spacing: 0.08 }, pads: '#2b2d31' },
+  'fan-19': { frame: '#141516', blades: '#18191b', bladeCount: 7, hub: '#2a2c2f', hubText: { text: 'be quiet!', color: '#f59e0b', weight: 800 } },
+  'fan-20': { frame: '#141516', blades: '#18191b', bladeCount: 7, hub: '#9ca3af', hubText: { text: 'be quiet!', color: '#111214', weight: 800 } },
+  'fan-21': { frame: '#0f1012', blades: '#d8dde6', bladeCount: 11, ring: '#38bdf8', hubLight: '#a5f3fc' },
+  'fan-22': { frame: '#0f1012', blades: '#cfd6df', bladeCount: 9, ring: '#f472b6', hubLight: '#f9a8d4' },
+  'fan-23': { frame: '#0f1012', blades: '#d8dde6', bladeCount: 9, ring: '#a78bfa', innerRing: '#22d3ee' },
+  'fan-24': { frame: '#0f1012', blades: '#d8dde6', bladeCount: 9, ring: '#60a5fa', innerRing: '#c084fc' },
+  'fan-25': { frame: '#121315', blades: '#1b1d20', bladeCount: 7, hub: '#1f2023', hubText: { text: 'PHANTEKS', color: '#c9ccd1', weight: 700, spacing: 0.1 } },
+  'fan-26': { frame: '#121315', blades: '#17181b', bladeCount: 5, bladeWidth: 1.25, hub: '#17181b', hubText: ARCTIC_TEXT },
+  'fan-27': { frame: '#141619', blades: '#1a1c20', bladeCount: 9, hub: '#1f2023', hubText: { text: 'Thermalright', color: '#c9ccd1', weight: 700, italic: true } },
+  'fan-28': { frame: '#0e0f10', blades: '#141516', bladeCount: 7, hub: '#e5e7eb', hubText: FRACTAL_TEXT },
 }
 
 // ---------------------------------------------------------------- cajas
@@ -105,6 +117,32 @@ export const caseLooks: Record<string, CaseLook> = {
   'case-09': { body: '#151618', front: 'malla-fina', frontColor: '#1e2023', side: 'cristal', feet: 'tiras', light: { color: '#f0f4ff', where: 'centro' }, topGap: 4.5, shroud: { gap: 1.4 } },
   // 7000D Airflow: torre completa, malla triangular grande y cubierta de cables.
   'case-10': { body: '#121315', front: 'malla-triangular', frontColor: '#1b1d20', side: 'cristal', feet: 'tiras', cableCover: true, topGap: 7.5, shroud: { gap: 3 } },
+  // Ampliación del catálogo
+  // Node 304: cubo de aluminio cepillado con frontal liso y ranuras a los lados.
+  'case-11': { body: '#1b1c1e', front: 'perforado', frontColor: '#202124', side: 'chapa-ventilada', feet: 'tiras', topGap: 2, shroud: false },
+  // Core V1: cubo con un ventilador de 200 mm tras la rejilla frontal.
+  'case-12': { body: '#161719', front: 'perforado', frontColor: '#1b1c1f', side: 'cristal', feet: 'tiras', topGap: 2, shroud: false },
+  'case-13': { body: '#e8eaed', front: 'perforado', frontColor: '#dfe2e6', side: 'cristal', feet: 'tiras', topGap: 2.5, shroud: { gap: 1.2 } },
+  'case-14': { body: '#141517', front: 'malla-fina', frontColor: '#1d1f22', side: 'cristal', feet: 'tiras', light: { color: '#a78bfa', where: 'canto' }, topGap: 2.5, shroud: { gap: 1 } },
+  'case-15': { body: '#d9dce0', front: 'malla-fina', frontColor: '#cfd3d8', side: 'cristal', feet: 'patas', topGap: 2.8, shroud: false },
+  'case-16': { body: '#141517', front: 'perforado', frontColor: '#1a1b1e', side: 'cristal', feet: 'tiras', light: { color: '#f472b6', where: 'canto' }, topGap: 3.5, shroud: { gap: 1.2 } },
+  // Torrent: frontal en Y con dos ventiladores de 180 mm.
+  'case-17': { body: '#121315', front: 'malla-facetada', frontColor: '#1c1e21', side: 'cristal', feet: 'tiras', shroudVents: true, topGap: 5, shroud: { gap: 1.6 } },
+  // O11 Dynamic EVO: cristal delante y al lado, sin cubierta de fuente (va en la cámara de atrás).
+  'case-18': { body: '#e5e7eb', front: 'perforado', frontColor: '#e5e7eb', side: 'cristal', feet: 'tiras', topGap: 3.5, shroud: false },
+  'case-19': { body: '#131416', front: 'perforado', frontColor: '#18191c', side: 'cristal', feet: 'tiras', cableCover: true, topGap: 6, shroud: { gap: 1.6 } },
+  'case-20': { body: '#ececee', front: 'perforado', frontColor: '#e3e5e8', side: 'cristal', feet: 'tiras', shroudVents: true, topGap: 4, shroud: { gap: 1.6 } },
+  'case-21': { body: '#111214', front: 'perforado', frontColor: '#151618', side: 'cristal', feet: 'tiras', topGap: 4, shroud: false },
+  'case-22': { body: '#151618', front: 'malla-triangular', frontColor: '#1d1f22', side: 'cristal', feet: 'tiras', topGap: 4, shroud: { gap: 1.2 } },
+  'case-23': { body: '#eceef0', front: 'malla-triangular', frontColor: '#e2e4e7', side: 'cristal', feet: 'tiras', cableCover: true, topGap: 5.5, shroud: { gap: 1.6 } },
+  'case-24': { body: '#141517', front: 'malla-fina', frontColor: '#202226', side: 'cristal', feet: 'tiras', light: { color: '#38bdf8', where: 'canto' }, topGap: 5, shroud: { gap: 1 } },
+  'case-25': { body: '#141516', front: 'malla-fina', frontColor: '#1c1d1f', side: 'cristal', feet: 'tiras', light: { color: '#f0f4ff', where: 'centro' }, topGap: 5, shroud: { gap: 1.4 } },
+  'case-26': { body: '#121315', front: 'perforado', frontColor: '#17181b', side: 'cristal', feet: 'tiras', topGap: 4, shroud: { gap: 1.4 } },
+  'case-27': { body: '#f1f2f4', front: 'perforado', frontColor: '#e9ebee', side: 'cristal', feet: 'tiras', topGap: 3, shroud: false },
+  // Define 7 XL y Define 7: frontal liso de aluminio y paneles con espuma para que no suenen.
+  'case-28': { body: '#18191b', front: 'perforado', frontColor: '#202124', side: 'cristal', feet: 'tiras', cableCover: true, topGap: 7, shroud: { gap: 2.4 } },
+  'case-29': { body: '#18191b', front: 'perforado', frontColor: '#202124', side: 'cristal', feet: 'tiras', cableCover: true, topGap: 5, shroud: { gap: 1.6 } },
+  'case-30': { body: '#121315', front: 'perforado', frontColor: '#121315', side: 'cristal', feet: 'tiras', topGap: 4, shroud: false },
 }
 
 // ---------------------------------------------------------------- gráficas
@@ -154,6 +192,27 @@ export const gpuLooks: Record<string, GpuLook> = {
   'gpu-09': { style: 'amd-referencia', model: 'AMD RX 7900 XTX', shroud: '#2b2e33', accent: '#d61f2c', backplate: '#1f2226', fan: { ...BLACK_FAN, bladeCount: 9 }, light: '#ff3b3b', edge: [{ text: 'RADEON', color: '#ff4b4b', weight: 800, spacing: 0.14 }], edgeGlow: 1.2, backplateText: { text: 'RADEON', color: '#8b929b', weight: 800, spacing: 0.14 }, fans: 3 },
   // ASUS TUF Gaming: enorme, gris metalizado con remates negros y una tira de luz.
   'gpu-10': { style: 'triple-marca', model: 'ASUS TUF GAMING RTX 5090', shroud: '#3c4047', accent: '#a8b0bb', backplate: '#24272c', fan: { ...BLACK_FAN, bladeCount: 11 }, light: '#ffb547', edge: [{ text: 'TUF GAMING', color: WHITE_TEXT, weight: 800, italic: true, spacing: 0.08 }, { text: 'GEFORCE RTX', color: '#c9ccd1', weight: 800, italic: true, spacing: 0.06 }], backplateText: { text: 'TUF GAMING', color: '#9ca3af', weight: 800, italic: true, spacing: 0.08 }, fans: 3 },
+  // Ampliación del catálogo
+  'gpu-11': { style: 'doble-marca', model: 'SAPPHIRE PULSE RX 6500 XT', shroud: '#141518', accent: '#d61f2c', backplate: '#141518', fan: { ...BLACK_FAN, bladeCount: 9 }, edge: [{ text: 'SAPPHIRE', color: WHITE_TEXT, weight: 700, spacing: 0.16 }, { text: 'PULSE', color: '#d61f2c', weight: 800, italic: true, spacing: 0.08 }], backplateText: { text: 'SAPPHIRE', color: '#c9ccd1', weight: 700, spacing: 0.16 }, fans: 2 },
+  'gpu-12': { style: 'doble-marca', model: 'MSI RTX 3050 VENTUS 2X', shroud: '#1d1f23', accent: '#8b929b', backplate: '#1c1f23', fan: { ...BLACK_FAN, bladeCount: 9, hub: '#2a2d31' }, edge: [{ text: 'GEFORCE RTX', color: WHITE_TEXT, weight: 800, italic: true, spacing: 0.06 }, { text: 'msi', color: '#c9ccd1', weight: 800, italic: true }], backplateText: { text: 'msi', color: '#9ca3af', weight: 800, italic: true }, fans: 2 },
+  'gpu-13': { style: 'founders', model: 'INTEL ARC A750 LIMITED EDITION', shroud: '#1a1b1f', accent: '#3a3d44', backplate: '#1a1b1f', fan: { frame: '#121316', blades: '#1c1d21', bladeCount: 9 }, light: '#7dd3fc', edge: [{ text: 'INTEL ARC', color: '#e5e7eb', weight: 700, spacing: 0.1 }], edgeGlow: 1, backplateText: { text: 'intel ARC', color: '#6b7280', weight: 700, spacing: 0.08 }, fans: 2 },
+  'gpu-14': { style: 'founders', model: 'INTEL ARC B580 LIMITED EDITION', shroud: '#1c1d21', accent: '#2c2e33', backplate: '#1c1d21', fan: { frame: '#121316', blades: '#1c1d21', bladeCount: 9 }, edge: [{ text: 'INTEL ARC', color: '#e5e7eb', weight: 700, spacing: 0.1 }], edgeGlow: 0.8, backplateText: { text: 'intel ARC', color: '#6b7280', weight: 700, spacing: 0.08 }, fans: 2 },
+  'gpu-15': { style: 'doble-marca', model: 'XFX SPEEDSTER SWFT 210 RX 6650 XT', shroud: '#1b1c1f', accent: '#5b626c', backplate: '#1b1c1f', fan: { ...BLACK_FAN, bladeCount: 9 }, edge: [{ text: 'XFX', color: WHITE_TEXT, weight: 800, spacing: 0.14 }, { text: 'SPEEDSTER', color: '#9ca3af', weight: 700, spacing: 0.12 }], backplateText: { text: 'XFX', color: '#9ca3af', weight: 800, spacing: 0.14 }, fans: 2 },
+  'gpu-16': { style: 'doble-marca', model: 'POWERCOLOR FIGHTER RX 7600', shroud: '#141518', accent: '#d61f2c', backplate: '#141518', fan: { ...BLACK_FAN, bladeCount: 9 }, edge: [{ text: 'POWERCOLOR', color: WHITE_TEXT, weight: 800, spacing: 0.1 }, { text: 'FIGHTER', color: '#d61f2c', weight: 800, italic: true }], backplateText: { text: 'POWERCOLOR', color: '#9ca3af', weight: 800, spacing: 0.1 }, fans: 2 },
+  'gpu-17': { style: 'doble-marca', model: 'GIGABYTE RTX 3060 Ti GAMING OC', shroud: '#202328', accent: '#b8bec6', backplate: '#2a2d31', fan: { ...BLACK_FAN, bladeCount: 9 }, edge: [{ text: 'GIGABYTE', color: WHITE_TEXT, weight: 800, spacing: 0.1 }, { text: 'GEFORCE RTX', color: '#9ca3af', weight: 800, italic: true, spacing: 0.06 }], backplateText: { text: 'GIGABYTE', color: '#a1a7af', weight: 800, spacing: 0.1 }, fans: 2 },
+  'gpu-18': { style: 'doble-marca', model: 'ASUS DUAL RTX 4060 Ti', shroud: '#2a2e33', accent: '#9aa3ad', backplate: '#24272c', fan: { ...BLACK_FAN, bladeCount: 11 }, edge: [{ text: 'DUAL', color: WHITE_TEXT, weight: 800, spacing: 0.14 }, { text: 'GEFORCE RTX', color: '#c9ccd1', weight: 800, italic: true, spacing: 0.06 }], backplateText: { text: 'ASUS', color: '#9ca3af', weight: 800, spacing: 0.2 }, fans: 2 },
+  'gpu-19': { style: 'doble-marca', model: 'MSI RTX 5060 Ti VENTUS 2X', shroud: '#1a1c20', accent: '#5b626c', backplate: '#2a2d31', fan: { ...BLACK_FAN, bladeCount: 9, hub: '#2a2d31' }, edge: [{ text: 'GEFORCE RTX', color: WHITE_TEXT, weight: 800, italic: true, spacing: 0.06 }, { text: 'msi', color: '#c9ccd1', weight: 800, italic: true }], backplateText: { text: 'msi', color: '#9ca3af', weight: 800, italic: true }, fans: 2 },
+  'gpu-20': { style: 'triple-marca', model: 'SAPPHIRE NITRO+ RX 7800 XT', shroud: '#26292e', accent: '#3b82f6', backplate: '#1b1d21', fan: { ...BLACK_FAN, bladeCount: 9 }, light: '#60a5fa', edge: [{ text: 'NITRO+', color: WHITE_TEXT, weight: 800, italic: true, spacing: 0.06 }, { text: 'SAPPHIRE', color: '#c9ccd1', weight: 700, spacing: 0.16 }], backplateText: { text: 'SAPPHIRE', color: '#9ca3af', weight: 700, spacing: 0.16 }, fans: 3 },
+  'gpu-21': { style: 'triple-marca', model: 'POWERCOLOR RED DEVIL RX 9070 XT', shroud: '#17181b', accent: '#dc2626', backplate: '#17181b', fan: { ...BLACK_FAN, bladeCount: 9 }, light: '#ef4444', edge: [{ text: 'RED DEVIL', color: '#ef4444', weight: 800, italic: true, spacing: 0.06 }, { text: 'POWERCOLOR', color: '#c9ccd1', weight: 800, spacing: 0.1 }], edgeGlow: 1.1, backplateText: { text: 'RED DEVIL', color: '#9ca3af', weight: 800, italic: true }, fans: 3 },
+  'gpu-22': { style: 'doble-marca', model: 'ASUS DUAL RTX 4070 WHITE', shroud: '#d9dde2', accent: '#7d8590', backplate: '#c9ced4', fan: { frame: '#2a2e33', blades: '#2a2e33', bladeCount: 11 }, edge: [{ text: 'DUAL', color: '#2a2e33', weight: 800, spacing: 0.14 }, { text: 'GEFORCE RTX', color: '#4b5058', weight: 800, italic: true, spacing: 0.06 }], backplateText: { text: 'ASUS', color: '#6b7280', weight: 800, spacing: 0.2 }, fans: 2 },
+  'gpu-23': { style: 'founders', model: 'NVIDIA RTX 5070 FOUNDERS EDITION', shroud: '#101113', accent: '#2a2c30', backplate: '#101113', fan: { frame: '#0c0d0f', blades: '#16171a', bladeCount: 7 }, edge: [{ text: 'GEFORCE RTX', color: '#f4f6f8', weight: 800, italic: true, spacing: 0.06 }], edgeGlow: 1.1, backplateText: { text: 'GEFORCE RTX', color: '#4b4f56', weight: 800, italic: true, spacing: 0.06 }, fans: 2 },
+  'gpu-24': { style: 'triple-marca', model: 'GIGABYTE RTX 4070 Ti SUPER GAMING OC', shroud: '#202328', accent: '#b8bec6', backplate: '#2a2d31', fan: { ...BLACK_FAN, bladeCount: 9 }, light: '#a78bfa', edge: [{ text: 'GIGABYTE', color: WHITE_TEXT, weight: 800, spacing: 0.1 }, { text: 'GEFORCE RTX', color: '#9ca3af', weight: 800, italic: true, spacing: 0.06 }], backplateText: { text: 'GIGABYTE', color: '#a1a7af', weight: 800, spacing: 0.1 }, fans: 3 },
+  'gpu-25': { style: 'triple-marca', model: 'ASUS TUF GAMING RTX 5070 Ti', shroud: '#3c4047', accent: '#a8b0bb', backplate: '#24272c', fan: { ...BLACK_FAN, bladeCount: 11 }, light: '#ffb547', edge: [{ text: 'TUF GAMING', color: WHITE_TEXT, weight: 800, italic: true, spacing: 0.08 }, { text: 'GEFORCE RTX', color: '#c9ccd1', weight: 800, italic: true, spacing: 0.06 }], backplateText: { text: 'TUF GAMING', color: '#9ca3af', weight: 800, italic: true, spacing: 0.08 }, fans: 3 },
+  'gpu-26': { style: 'founders', model: 'NVIDIA RTX 4080 SUPER FOUNDERS EDITION', shroud: '#101113', accent: '#2a2c30', backplate: '#101113', fan: { frame: '#0c0d0f', blades: '#16171a', bladeCount: 7 }, edge: [{ text: 'GEFORCE RTX', color: '#f4f6f8', weight: 800, italic: true, spacing: 0.06 }], edgeGlow: 1.1, backplateText: { text: 'GEFORCE RTX', color: '#4b4f56', weight: 800, italic: true, spacing: 0.06 }, fans: 2 },
+  'gpu-27': { style: 'founders', model: 'NVIDIA RTX 5080 FOUNDERS EDITION', shroud: '#101113', accent: '#2a2c30', backplate: '#101113', fan: { frame: '#0c0d0f', blades: '#16171a', bladeCount: 7 }, edge: [{ text: 'GEFORCE RTX', color: '#f4f6f8', weight: 800, italic: true, spacing: 0.06 }], edgeGlow: 1.1, backplateText: { text: 'GEFORCE RTX', color: '#4b4f56', weight: 800, italic: true, spacing: 0.06 }, fans: 2 },
+  'gpu-28': { style: 'triple-marca', model: 'ASUS ROG STRIX RTX 4090', shroud: '#26292e', accent: '#ff2d55', backplate: '#1b1d21', fan: { ...BLACK_FAN, bladeCount: 11 }, light: '#ff2d55', edge: [{ text: 'ROG STRIX', color: WHITE_TEXT, weight: 800, spacing: 0.08 }, { text: 'GEFORCE RTX', color: '#c9ccd1', weight: 800, italic: true, spacing: 0.06 }], edgeGlow: 1, backplateText: { text: 'ROG', color: '#9ca3af', weight: 800, spacing: 0.12 }, fans: 3 },
+  'gpu-29': { style: 'amd-referencia', model: 'AMD RX 6800 XT', shroud: '#2b2e33', accent: '#d61f2c', backplate: '#1f2226', fan: { ...BLACK_FAN, bladeCount: 11 }, light: '#ff3b3b', edge: [{ text: 'RADEON', color: '#ff4b4b', weight: 800, spacing: 0.14 }], edgeGlow: 1.1, backplateText: { text: 'RADEON', color: '#8b929b', weight: 800, spacing: 0.14 }, fans: 3 },
+  'gpu-30': { style: 'amd-referencia', model: 'AMD RX 7900 GRE', shroud: '#2b2e33', accent: '#d61f2c', backplate: '#1f2226', fan: { ...BLACK_FAN, bladeCount: 9 }, edge: [{ text: 'RADEON', color: '#d4d7dc', weight: 800, spacing: 0.14 }], backplateText: { text: 'RADEON', color: '#8b929b', weight: 800, spacing: 0.14 }, fans: 3 },
 }
 
 // ---------------------------------------------------------------- placas base
@@ -210,6 +269,31 @@ export const boardLooks: Record<string, BoardLook> = {
   'mb-11': { style: 'strix', heatsink: '#1d1f23', accent: '#c6ccd3', m2Shields: true, ioLight: '#ff2d55', badge: 'ROG', slotColor: '#2a2d31', model: 'ROG STRIX Z790-E GAMING WIFI', vrm: 'L', ioCover: 'alta', ioText: 'ROG STRIX', m2Text: 'ROG STRIX' },
   // Prime Z890-P: placa negra con líneas blancas en diagonal abajo y disipadores de aluminio cepillado.
   'mb-12': { style: 'prime', heatsink: '#c3c8ce', accent: '#8fa0b3', m2Shields: true, badge: 'PRIME', slotColor: '#d0d4d8', model: 'PRIME Z890-P WIFI', vrm: 'L', ioCover: 'baja', m2Text: 'PRIME', stripes: '#e8eaed' },
+  // Ampliación del catálogo
+  'mb-13': { style: 'tomahawk', heatsink: '#2c2f34', accent: '#a7aeb7', m2Shields: false, badge: 'MAG', slotColor: '#2a2d31', model: 'B450 TOMAHAWK MAX II', vrm: 'L', ioCover: 'alta', ioText: 'TOMAHAWK' },
+  'mb-14': { style: 'basica', heatsink: '#3c4046', accent: '#8f98a3', m2Shields: true, badge: 'ASRock', slotColor: '#1d2125', model: 'B550M Pro4', vrm: 'lateral', ioCover: 'ninguna', m2Text: 'ASRock' },
+  'mb-15': { style: 'tomahawk', heatsink: '#2c2f34', accent: '#a7aeb7', m2Shields: true, badge: 'MAG', slotColor: '#2a2d31', model: 'MAG B550 TOMAHAWK', vrm: 'L', ioCover: 'alta', ioText: 'TOMAHAWK', m2Text: 'TOMAHAWK' },
+  'mb-16': { style: 'tomahawk', heatsink: '#25272b', accent: '#ff7a1a', m2Shields: true, badge: 'AORUS', slotColor: '#2a2d31', model: 'B550I AORUS PRO AX', vrm: 'L', ioCover: 'alta', ioText: 'AORUS', m2Text: 'AORUS' },
+  'mb-17': { style: 'strix', heatsink: '#1b1d21', accent: '#b4bac2', m2Shields: true, ioLight: '#ff2d55', badge: 'ROG STRIX', slotColor: '#2a2d31', model: 'ROG STRIX X570-E GAMING', vrm: 'L', ioCover: 'alta', ioText: 'ROG STRIX', m2Text: 'ROG STRIX' },
+  'mb-18': { style: 'prime', heatsink: '#c3c8ce', accent: '#8fa0b3', m2Shields: false, badge: 'PRIME', slotColor: '#d0d4d8', model: 'PRIME A520M-K', vrm: 'ninguno', ioCover: 'ninguna', stripes: '#e8eaed' },
+  'mb-19': { style: 'pro', heatsink: '#a9b0b8', accent: '#e4e7eb', m2Shields: true, badge: 'PRO', slotColor: '#1d2125', model: 'PRO B650-S WIFI', vrm: 'L', ioCover: 'baja', m2Text: 'PRO' },
+  'mb-20': { style: 'tuf', heatsink: '#34383d', accent: '#d4a72c', m2Shields: true, badge: 'TUF GAMING', slotColor: '#2e3237', model: 'TUF GAMING B650-PLUS WIFI', vrm: 'L', ioCover: 'baja', m2Text: 'TUF GAMING' },
+  'mb-21': { style: 'tomahawk', heatsink: '#25272b', accent: '#ff7a1a', m2Shields: true, badge: 'AORUS', slotColor: '#2a2d31', model: 'B650 AORUS ELITE AX', vrm: 'L', ioCover: 'alta', ioText: 'AORUS', m2Text: 'AORUS' },
+  'mb-22': { style: 'tomahawk', heatsink: '#2c2f34', accent: '#a7aeb7', m2Shields: true, badge: 'MAG', slotColor: '#2a2d31', model: 'MAG X670E TOMAHAWK WIFI', vrm: 'L', ioCover: 'alta', ioText: 'TOMAHAWK', m2Text: 'TOMAHAWK' },
+  'mb-23': { style: 'strix', heatsink: '#141517', accent: '#c6ccd3', m2Shields: true, ioLight: '#ff2d55', badge: 'ROG', slotColor: '#2a2d31', model: 'ROG CROSSHAIR X870E HERO', vrm: 'L', ioCover: 'alta', ioText: 'HERO', m2Text: 'ROG' },
+  'mb-24': { style: 'basica', heatsink: '#3c4046', accent: '#8f98a3', m2Shields: true, badge: 'ASRock', slotColor: '#1d2125', model: 'B850M Pro RS', vrm: 'L', ioCover: 'baja', m2Text: 'Pro RS' },
+  'mb-25': { style: 'pro', heatsink: '#c3c8ce', accent: '#e4e7eb', m2Shields: true, badge: 'EDGE', slotColor: '#d0d4d8', model: 'MPG B650I EDGE WIFI', vrm: 'L', ioCover: 'alta', ioText: 'EDGE', m2Text: 'EDGE' },
+  'mb-26': { style: 'prime', heatsink: '#c3c8ce', accent: '#8fa0b3', m2Shields: false, badge: 'PRIME', slotColor: '#d0d4d8', model: 'PRIME A620M-A', vrm: 'lateral', ioCover: 'ninguna', stripes: '#e8eaed' },
+  'mb-27': { style: 'prime', heatsink: '#c3c8ce', accent: '#8fa0b3', m2Shields: false, badge: 'PRIME', slotColor: '#d0d4d8', model: 'PRIME H610M-E D4', vrm: 'ninguno', ioCover: 'ninguna', stripes: '#e8eaed' },
+  'mb-28': { style: 'basica', heatsink: '#4b5158', accent: '#ff7a1a', m2Shields: true, badge: 'GIGABYTE', slotColor: '#1d2125', model: 'B760M DS3H DDR4', vrm: 'lateral', ioCover: 'ninguna' },
+  'mb-29': { style: 'tuf', heatsink: '#34383d', accent: '#d4a72c', m2Shields: true, badge: 'TUF GAMING', slotColor: '#2e3237', model: 'TUF GAMING B760-PLUS WIFI', vrm: 'L', ioCover: 'baja', m2Text: 'TUF GAMING' },
+  'mb-30': { style: 'pro', heatsink: '#a9b0b8', accent: '#e4e7eb', m2Shields: true, badge: 'PRO', slotColor: '#1d2125', model: 'PRO Z790-A WIFI', vrm: 'L', ioCover: 'baja', m2Text: 'PRO' },
+  'mb-31': { style: 'tomahawk', heatsink: '#25272b', accent: '#ff7a1a', m2Shields: true, badge: 'AORUS', slotColor: '#2a2d31', model: 'Z790 AORUS ELITE AX', vrm: 'L', ioCover: 'alta', ioText: 'AORUS', m2Text: 'AORUS' },
+  'mb-32': { style: 'basica', heatsink: '#3c4046', accent: '#8f98a3', m2Shields: true, badge: 'ASRock', slotColor: '#1d2125', model: 'Z790M-ITX WiFi', vrm: 'L', ioCover: 'baja', m2Text: 'ASRock' },
+  'mb-33': { style: 'strix', heatsink: '#141517', accent: '#c6ccd3', m2Shields: true, ioLight: '#ff2d55', badge: 'ROG', slotColor: '#2a2d31', model: 'ROG MAXIMUS Z790 HERO', vrm: 'L', ioCover: 'alta', ioText: 'HERO', m2Text: 'ROG' },
+  'mb-34': { style: 'pro', heatsink: '#a9b0b8', accent: '#e4e7eb', m2Shields: true, badge: 'PRO', slotColor: '#1d2125', model: 'PRO B860M-A WIFI', vrm: 'L', ioCover: 'baja', m2Text: 'PRO' },
+  'mb-35': { style: 'tomahawk', heatsink: '#25272b', accent: '#ff7a1a', m2Shields: true, badge: 'AORUS', slotColor: '#2a2d31', model: 'Z890 AORUS ELITE WIFI7', vrm: 'L', ioCover: 'alta', ioText: 'AORUS', m2Text: 'AORUS' },
+  'mb-36': { style: 'strix', heatsink: '#1b1d21', accent: '#b4bac2', m2Shields: true, ioLight: '#ff2d55', badge: 'ROG STRIX', slotColor: '#2a2d31', model: 'ROG STRIX Z890-I GAMING WIFI', vrm: 'L', ioCover: 'alta', ioText: 'ROG STRIX', m2Text: 'STRIX' },
 }
 
 // ---------------------------------------------------------------- disipadores
@@ -277,6 +361,27 @@ export const coolerLooks: Record<string, CoolerLook> = {
   'cool-09': { fins: '#141517', cap: '#141517', fan: { ...BLACK_FAN, bladeCount: 5, bladeWidth: 1.25, hub: '#17181b', hubText: ARCTIC_TEXT }, pipes: '#141517', pump: 'ventilador', pumpText: { text: 'ARCTIC', color: '#e5e7eb', weight: 800, spacing: 0.1 }, radiatorThickness: 3.8 },
   // Kraken Elite 360: bomba redonda con pantalla LCD y ventiladores F120 RGB Core.
   'cool-10': { fins: '#141517', cap: '#141517', fan: { ...BLACK_FAN, ring: '#c4b5fd', bladeCount: 9 }, pipes: '#141517', pump: 'pantalla', pumpText: { text: 'NZXT', color: '#e5e7eb', weight: 800, spacing: 0.12 } },
+  // Ampliación del catálogo
+  'cool-11': { fins: '#2a2c30', cap: '#141517', fan: { ...BLACK_FAN, bladeCount: 7, ring: '#f472b6' }, pipes: '#c07a45', shroud: '#141517', low: 'radial', hubText: { text: 'AMD', color: '#f4f4f5', weight: 800, italic: true } },
+  'cool-12': { fins: '#2c2f34', cap: '#17181b', fan: { ...BLACK_FAN, bladeCount: 9, ring: '#60a5fa' }, pipes: '#c07a45', shroud: '#202226', low: 'radial', hubText: { text: 'intel', color: '#e5e7eb', weight: 600 } },
+  'cool-13': { fins: '#c3c8ce', cap: '#c3c8ce', fan: NOCTUA_FAN, pipes: '#cfd3d8', pipeCount: 4, low: 'apilado' },
+  'cool-14': { fins: '#c8ccd1', cap: '#c8ccd1', fan: BLACK_FAN, pipes: '#c07a45', pipeCount: 4, low: 'apilado' },
+  'cool-15': { fins: '#1a1b1e', cap: '#141517', fan: { ...BLACK_FAN, bladeCount: 5, bladeWidth: 1.25, hub: '#17181b', hubText: ARCTIC_TEXT }, pipes: '#2b2d31', pipeCount: 4, top: 'lisa', topText: { text: 'ARCTIC', color: '#d1d5db', weight: 800, spacing: 0.1 }, clips: '#16171a' },
+  'cool-16': { fins: '#c8ccd1', cap: '#1a1b1e', fan: BLACK_FAN, pipes: '#cfd3d8', pipeCount: 4, top: 'rayas', topText: { text: 'DEEPCOOL', color: '#d1d5db', weight: 800, spacing: 0.1 }, clips: '#c8ccd1' },
+  'cool-17': { fins: '#141517', cap: '#1d1f22', fan: { ...NOCTUA_BLACK, bladeCount: 7 }, pipes: '#141517', pipeCount: 4, top: 'facetas', topText: { text: 'be quiet!', color: '#c9ccd1', weight: 800 } },
+  'cool-18': { fins: '#c3c8ce', cap: '#b8bec5', fan: NOCTUA_FAN, pipes: '#cfd3d8', pipeCount: 7, top: 'aleta', topText: NOCTUA_TEXT, clips: '#d1d5db' },
+  'cool-19': { fins: '#c8ccd1', cap: '#1a1b1e', fan: BLACK_FAN, pipes: '#cfd3d8', pipeCount: 6, top: 'lisa', topText: { text: 'SCYTHE', color: '#d1d5db', weight: 800, spacing: 0.12 }, clips: '#c8ccd1' },
+  'cool-20': { fins: '#c8ccd1', cap: '#1a1b1e', fan: BLACK_FAN, pipes: '#cfd3d8', pipeCount: 6, top: 'rayas', topText: { text: 'DEEPCOOL', color: '#d1d5db', weight: 800, spacing: 0.1 }, clips: '#c8ccd1' },
+  'cool-21': { fins: '#c8ccd1', cap: '#1a1b1e', fan: BLACK_FAN, pipes: '#cfd3d8', pipeCount: 7, top: 'rayas', topText: { text: 'Thermalright', color: '#d1d5db', weight: 700, italic: true }, clips: '#c8ccd1' },
+  'cool-22': { fins: '#c3c8ce', cap: '#c3c8ce', fan: NOCTUA_FAN, pipes: '#cfd3d8', pipeCount: 8, top: 'aleta', topText: NOCTUA_TEXT, clips: '#d1d5db' },
+  'cool-23': { fins: '#141517', cap: '#1d1f22', fan: { ...NOCTUA_BLACK, bladeCount: 7 }, pipes: '#141517', pipeCount: 6, top: 'facetas', topText: { text: 'be quiet!', color: '#c9ccd1', weight: 800 } },
+  'cool-24': { fins: '#141517', cap: '#141517', fan: { ...BLACK_FAN, ring: '#38bdf8', bladeCount: 11 }, pipes: '#141517', pump: 'pantalla', pumpText: { text: 'CORSAIR', color: '#e5e7eb', weight: 800, spacing: 0.12 } },
+  'cool-25': { fins: '#141517', cap: '#141517', fan: { ...BLACK_FAN, ring: '#38bdf8', bladeCount: 11 }, pipes: '#141517', pump: 'pantalla', pumpText: { text: 'CORSAIR', color: '#e5e7eb', weight: 800, spacing: 0.12 } },
+  'cool-26': { fins: '#141517', cap: '#141517', fan: { ...BLACK_FAN, bladeCount: 5, bladeWidth: 1.25, hub: '#17181b', hubText: ARCTIC_TEXT }, pipes: '#141517', pump: 'ventilador', pumpText: { text: 'ARCTIC', color: '#e5e7eb', weight: 800, spacing: 0.1 }, radiatorThickness: 3.8 },
+  'cool-27': { fins: '#141517', cap: '#141517', fan: { ...BLACK_FAN, ring: '#a78bfa', innerRing: '#22d3ee', bladeCount: 9 }, pipes: '#141517', pump: 'pantalla', pumpText: { text: 'LIAN LI', color: '#e5e7eb', weight: 800, spacing: 0.1 } },
+  'cool-28': { fins: '#141517', cap: '#141517', fan: { ...BLACK_FAN, bladeCount: 7 }, pipes: '#141517', pump: 'pantalla', pumpText: { text: 'NZXT', color: '#e5e7eb', weight: 800, spacing: 0.12 } },
+  'cool-29': { fins: '#141517', cap: '#141517', fan: { ...BLACK_FAN, ring: '#f472b6', bladeCount: 9 }, pipes: '#141517', pump: 'pantalla', pumpText: { text: 'DEEPCOOL', color: '#e5e7eb', weight: 800, spacing: 0.1 } },
+  'cool-30': { fins: '#141517', cap: '#141517', fan: { ...BLACK_FAN, bladeCount: 5, bladeWidth: 1.25, hub: '#17181b', hubText: ARCTIC_TEXT }, pipes: '#141517', pump: 'ventilador', pumpText: { text: 'ARCTIC', color: '#e5e7eb', weight: 800, spacing: 0.1 }, radiatorThickness: 3.8 },
 }
 
 // ---------------------------------------------------------------- memoria
@@ -305,6 +410,27 @@ export const ramLooks: Record<string, RamLook> = {
   'ram-08': { model: 'trident-z5', spreader: '#c3c7cd', accent: '#17181b', light: '#a5b4fc' },
   'ram-09': { model: 'trident-z5', spreader: '#c3c7cd', accent: '#17181b', light: '#f0abfc' },
   'ram-10': { model: 'vengeance', spreader: '#141517', accent: '#f2c230' },
+  // Ampliación del catálogo
+  'ram-11': { model: 'fury-beast', spreader: '#141517', accent: '#c7cbd1' },
+  'ram-12': { model: 'ripjaws-v', spreader: '#1c1d20', accent: '#d71920' },
+  'ram-13': { model: 'vengeance-lpx', spreader: '#141517', accent: '#d71920' },
+  'ram-14': { model: 'vengeance-lpx', spreader: '#3a3d42', accent: '#d71920' },
+  'ram-15': { model: 'trident-z5', spreader: '#141517', accent: '#2a2d31', light: '#f472b6' },
+  'ram-16': { model: 'trident-z5', spreader: '#2a2d31', accent: '#c3c7cd', light: '#38bdf8' },
+  'ram-17': { model: 'valueram', spreader: '#1d4d34', accent: '#d71920' },
+  'ram-18': { model: 'crucial', spreader: '#1d4d34', accent: '#0a5fa8' },
+  'ram-19': { model: 'vengeance-lpx', spreader: '#111214', accent: '#f2c230' },
+  'ram-20': { model: 'ripjaws-v', spreader: '#b3121c', accent: '#16171a' },
+  'ram-21': { model: 'crucial', spreader: '#1d4d34', accent: '#0a5fa8' },
+  'ram-22': { model: 'crucial', spreader: '#1d4d34', accent: '#0a5fa8' },
+  'ram-23': { model: 'fury-beast', spreader: '#141517', accent: '#c7cbd1' },
+  'ram-24': { model: 'fury-beast', spreader: '#9ca3af', accent: '#141517' },
+  'ram-25': { model: 'vengeance', spreader: '#18191b', accent: '#6b7280' },
+  'ram-26': { model: 'vengeance', spreader: '#141517', accent: '#d71920' },
+  'ram-27': { model: 'trident-z5', spreader: '#b8bec5', accent: '#e5e7eb', light: '#f5f5f5' },
+  'ram-28': { model: 'trident-z5', spreader: '#141517', accent: '#c3c7cd', light: '#c084fc' },
+  'ram-29': { model: 'vengeance', spreader: '#141517', accent: '#f2c230' },
+  'ram-30': { model: 'fury-beast', spreader: '#141517', accent: '#c7cbd1' },
 }
 
 // ---------------------------------------------------------------- fuentes
@@ -342,6 +468,27 @@ export const psuLooks: Record<string, PsuLook> = {
   'psu-09': { body: '#101113', label: '#e5e7eb', grille: '#232528', fanGrille: 'panal', brand: CORSAIR, model: corsairModel('HX1000i'), sails: true },
   // AX1600i: lateral de aluminio cepillado.
   'psu-10': { body: '#0e0f11', label: '#cbd5e1', grille: '#2a2d31', fanGrille: 'panal', brand: CORSAIR, model: corsairModel('AX1600i'), sails: true, side: '#3a3f46' },
+  // Ampliación del catálogo
+  'psu-11': { body: '#121315', label: '#9ca3af', grille: '#232528', fanGrille: 'alambre', brand: CORSAIR, model: corsairModel('CV550'), sails: true },
+  'psu-12': { body: '#141517', label: '#f59e0b', grille: '#1f2023', fanGrille: 'alambre', brand: { text: 'be quiet!', color: '#f4f4f5', weight: 800 }, model: { text: 'SYSTEM POWER 10', color: '#b8bdc4', weight: 700, spacing: 0.08 } },
+  'psu-13': { body: '#16171a', label: '#d1d5db', grille: '#3a3d42', fanGrille: 'panal', brand: { text: 'SEASONIC', color: '#cfd3d8', weight: 700, spacing: 0.14 }, model: { text: 'FOCUS GX', color: '#d6b46a', weight: 800, spacing: 0.08 } },
+  'psu-14': { body: '#1a1b1e', label: '#e5e7eb', grille: '#2a2d31', fanGrille: 'alambre', brand: { text: 'EVGA', color: '#e5e7eb', weight: 800, italic: true, spacing: 0.04 }, model: { text: 'SUPERNOVA 750 GT', color: '#cfd3d8', weight: 700 } },
+  'psu-15': { body: '#141517', label: '#e5e7eb', grille: '#2a2d31', fanGrille: 'panal', brand: { text: 'msi', color: '#e5e7eb', weight: 800, italic: true }, model: { text: 'MAG A750GL', color: '#cfd3d8', weight: 700, spacing: 0.06 } },
+  'psu-16': { body: '#101113', label: '#facc15', grille: '#232528', fanGrille: 'alambre', brand: CORSAIR, model: corsairModel('RM750e'), sails: true },
+  'psu-17': { body: '#141517', label: '#d6b46a', grille: '#2a2d31', fanGrille: 'panal', brand: { text: 'COOLER MASTER', color: '#cfd3d8', weight: 700, spacing: 0.08 }, model: { text: 'MWE GOLD 850', color: '#d6b46a', weight: 800, spacing: 0.06 } },
+  'psu-18': { body: '#16171a', label: '#d1d5db', grille: '#3a3d42', fanGrille: 'panal', brand: { text: 'SEASONIC', color: '#cfd3d8', weight: 700, spacing: 0.14 }, model: { text: 'FOCUS GX', color: '#d6b46a', weight: 800, spacing: 0.08 } },
+  'psu-19': { body: '#141517', label: '#f59e0b', grille: '#1f2023', fanGrille: 'alambre', brand: { text: 'be quiet!', color: '#f4f4f5', weight: 800 }, model: { text: 'PURE POWER 12 M', color: '#b8bdc4', weight: 700, spacing: 0.08 } },
+  'psu-20': { body: '#111214', label: '#e5e7eb', grille: '#232528', fanGrille: 'alambre', brand: { text: 'NZXT', color: '#f3f4f6', weight: 800, spacing: 0.14 }, model: { text: 'C850 GOLD', color: '#cfd3d8', weight: 700, spacing: 0.06 } },
+  'psu-21': { body: '#141517', label: '#e5e7eb', grille: '#2a2d31', fanGrille: 'panal', brand: { text: 'Thermaltake', color: '#e5e7eb', weight: 700 }, model: { text: 'TOUGHPOWER GF3', color: '#cfd3d8', weight: 700, spacing: 0.06 } },
+  'psu-22': { body: '#16171a', label: '#d1d5db', grille: '#3a3d42', fanGrille: 'panal', brand: { text: 'SEASONIC', color: '#cfd3d8', weight: 700, spacing: 0.14 }, model: { text: 'VERTEX GX', color: '#d6b46a', weight: 800, spacing: 0.08 } },
+  'psu-23': { body: '#141517', label: '#f59e0b', grille: '#1f2023', fanGrille: 'panal', brand: { text: 'be quiet!', color: '#f4f4f5', weight: 800 }, model: { text: 'DARK POWER 13', color: '#b8bdc4', weight: 700, spacing: 0.08 }, side: '#2b2d31' },
+  'psu-24': { body: '#17181b', label: '#ff2d55', grille: '#2a2d31', fanGrille: 'panal', brand: { text: 'ROG', color: '#e5e7eb', weight: 800, spacing: 0.14 }, model: { text: 'THOR 1200P2', color: '#ff4d6d', weight: 800, spacing: 0.06 }, side: '#2c2f34' },
+  'psu-25': { body: '#101113', label: '#e5e7eb', grille: '#232528', fanGrille: 'panal', brand: CORSAIR, model: corsairModel('HX1500i'), sails: true },
+  'psu-26': { body: '#121315', label: '#facc15', grille: '#232528', fanGrille: 'alambre', brand: CORSAIR, model: corsairModel('SF1000'), sails: true },
+  'psu-27': { body: '#141517', label: '#d6b46a', grille: '#2a2d31', fanGrille: 'panal', brand: { text: 'COOLER MASTER', color: '#cfd3d8', weight: 700, spacing: 0.08 }, model: { text: 'V850 SFX', color: '#d6b46a', weight: 800, spacing: 0.06 } },
+  'psu-28': { body: '#141517', label: '#e5e7eb', grille: '#2a2d31', fanGrille: 'alambre', brand: { text: 'LIAN LI', color: '#c9ccd1', weight: 800, spacing: 0.1 }, model: { text: 'SP750', color: '#cfd3d8', weight: 700, spacing: 0.06 } },
+  'psu-29': { body: '#121315', label: '#9ca3af', grille: '#232528', fanGrille: 'alambre', brand: CORSAIR, model: corsairModel('CX750'), sails: true },
+  'psu-30': { body: '#16171a', label: '#d1d5db', grille: '#3a3d42', fanGrille: 'panal', brand: { text: 'SEASONIC', color: '#cfd3d8', weight: 700, spacing: 0.14 }, model: { text: 'PRIME TX', color: '#d6b46a', weight: 800, spacing: 0.08 } },
 }
 
 export const fallbackFan = BLACK_FAN

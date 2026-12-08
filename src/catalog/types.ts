@@ -74,7 +74,7 @@ export interface RamKit {
 export interface Gpu {
   id: string
   name: string
-  brand: 'NVIDIA' | 'AMD'
+  brand: 'NVIDIA' | 'AMD' | 'Intel'
   vram: number
   vramType: string
   tdp: number
