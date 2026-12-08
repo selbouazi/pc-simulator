@@ -20,6 +20,7 @@ import { SCENE, explodeAmount, introWeight, labelsShown, phaseAt, roleHighlight,
 import { Cooler } from './Cooler'
 import { Cpu } from './Cpu'
 import { Desk } from './Desk'
+import { Flows } from './Flows'
 import { Gpu } from './Gpu'
 import { Motherboard } from './Motherboard'
 import { Psu } from './Psu'
@@ -364,6 +365,7 @@ export function PcModel() {
         </group>
         <ExplodeLines />
         <Desk />
+        <Flows />
       </group>
     </RigContext.Provider>
   )

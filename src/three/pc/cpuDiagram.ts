@@ -185,6 +185,31 @@ function header(ctx: CanvasRenderingContext2D, title: string, sub: string) {
   text(ctx, sub, 30, 108, W - 60, 34, '#7dd3fc', 700)
 }
 
+const INSTRUCTION = '#fb923c'
+
+/** Instrucciones que llegan de la RAM: cruzan el controlador de memoria, la L3 y entran en los núcleos. */
+function stream(ctx: CanvasRenderingContext2D, points: [number, number][], time: number) {
+  const lengths = [0]
+  for (let i = 1; i < points.length; i++) lengths.push(lengths[i - 1] + Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]))
+  const total = lengths[lengths.length - 1]
+  ctx.strokeStyle = 'rgba(251, 146, 60, 0.35)'
+  ctx.lineWidth = 6
+  ctx.setLineDash([4, 10])
+  ctx.beginPath()
+  points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)))
+  ctx.stroke()
+  ctx.setLineDash([])
+  for (let k = 0; k < 4; k++) {
+    const d = ((time * 0.45 + k / 4) % 1) * total
+    let i = 1
+    while (i < lengths.length - 1 && lengths[i] < d) i++
+    const f = (d - lengths[i - 1]) / (lengths[i] - lengths[i - 1] || 1)
+    const x = points[i - 1][0] + (points[i][0] - points[i - 1][0]) * f
+    const y = points[i - 1][1] + (points[i][1] - points[i - 1][1]) * f
+    box(ctx, x - 26, y - 13, 52, 26, 13, INSTRUCTION, '#fff7ed', 2)
+  }
+}
+
 function drawChip(ctx: CanvasRenderingContext2D, cpu: Cpu, topo: Topology, time: number) {
   header(ctx, shortName(cpu), `${cpu.cores} núcleos · ${cpu.threads} hilos`)
   const x = 30
@@ -217,6 +242,10 @@ function drawChip(ctx: CanvasRenderingContext2D, cpu: Cpu, topo: Topology, time:
     const half = (w - 48) / 2
     block(ctx, x + 16, y + 56, half, ioH - 72, 'Memoria y PCIe', 'controladores', MEM.fill, MEM.stroke, MEM.text)
     igpuBlock(ctx, cpu, x + 32 + half, y + 56, half, ioH - 72)
+    const memX = x + 16 + half * 0.5
+    const ccdH0 = (bottom - top - ioH - gap * n) / n
+    const l3Mid = top + ccdH0 - Math.min(64, ccdH0 * 0.2) - 8
+    stream(ctx, [[memX, y + 56 + (ioH - 72) / 2], [memX, l3Mid], [x + w * 0.62, l3Mid], [x + w * 0.62, top + 90]], time)
   } else {
     const tiles = topo.build === 'tiles'
     const rowH = 130
@@ -236,6 +265,8 @@ function drawChip(ctx: CanvasRenderingContext2D, cpu: Cpu, topo: Topology, time:
     const half = (w - 18) / 2
     igpuBlock(ctx, cpu, x, y, half, rowH, tiles ? 'Loseta gráfica' : 'Gráfica integrada')
     block(ctx, x + half + 18, y, half, rowH, tiles ? 'Loseta SoC' : 'Controlador', 'de memoria (RAM)', MEM.fill, MEM.stroke, MEM.text)
+    const memX = x + half + 18 + half * 0.5
+    stream(ctx, [[memX, y + rowH / 2], [memX, l3Y + 4], [x + w * 0.3, l3Y + 4], [x + w * 0.3, coreTop + 50]], time)
   }
   legend(ctx, topo, cpu.brand === 'Intel')
 }

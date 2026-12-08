@@ -4,6 +4,8 @@ import { pcs } from '../data/pcs'
 import { SCENE_COUNT, scenes } from '../data/scenes'
 import { useReducedMotion } from '../hooks/useReducedMotion'
 import { useAppStore } from '../store/useAppStore'
+import { programStart } from '../three/pc/programSequence'
+import { simClock } from '../three/simClock'
 import { scrollToScene } from '../timeline/scrollTimeline'
 import type { SceneDef } from '../types'
 
@@ -31,8 +33,10 @@ function PanelContent({ scene, index }: { scene: SceneDef; index: number }) {
   const runAction = (id: string) => {
     if (id === 'volver-a-empezar') scrollToScene(0, !reducedMotion)
     if (id === 'cambiar-pc') togglePc()
+    // Vuelve a empezar el guion desde el doble clic.
+    if (id === 'abrir-programa') programStart.at = simClock.time
   }
-  const available = (id: string) => id === 'volver-a-empezar' || id === 'cambiar-pc'
+  const available = (id: string) => id === 'volver-a-empezar' || id === 'cambiar-pc' || id === 'abrir-programa'
 
   return (
     <aside
