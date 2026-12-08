@@ -19,6 +19,7 @@ import { CaseFans } from './CaseFans'
 import { SCENE, explodeAmount, introWeight, labelsShown, phaseAt, roleHighlight, type Phase } from './choreography'
 import { Cooler } from './Cooler'
 import { Cpu } from './Cpu'
+import { Desk } from './Desk'
 import { Gpu } from './Gpu'
 import { Motherboard } from './Motherboard'
 import { Psu } from './Psu'
@@ -361,6 +362,7 @@ export function PcModel() {
           <GpuCable />
         </group>
         <ExplodeLines />
+        <Desk />
       </group>
     </RigContext.Provider>
   )
