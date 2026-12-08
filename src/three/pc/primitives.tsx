@@ -8,6 +8,7 @@ import { Logo } from './cases/chassis'
 import { useBladeGeometry, useFrameGeometry } from './geometry'
 import type { FanLook } from './looks'
 import { mat, paint } from './materials'
+import { airflow } from './thermal'
 import { useRig } from './rigContext'
 
 interface BoardBoxProps {
@@ -61,8 +62,15 @@ export function Fan({ size = 12, blades: bladeCount = 7, speed = 1.2, frame = tr
   const bladeGeometry = useBladeGeometry(hub, radius - 0.12, depth * 0.85, blades, look?.bladeWidth)
   const angles = useMemo(() => Array.from({ length: blades }, (_, i) => (i / blades) * Math.PI * 2), [blades])
 
+  // El ángulo se acumula: así la velocidad puede cambiar (con la carga, en la escena del calor) sin saltos.
+  const spin = useRef({ angle: 0, last: simClock.time })
   useFrame(() => {
-    if (rotor.current) rotor.current.rotation.z = -simClock.time * speed * Math.PI * 2
+    const s = spin.current
+    const dt = simClock.time - s.last
+    s.last = simClock.time
+    // Un salto grande del reloj (pausa, pestaña oculta) no se cuenta.
+    if (dt > 0 && dt < 0.5) s.angle -= dt * speed * airflow.boost * Math.PI * 2
+    if (rotor.current) rotor.current.rotation.z = s.angle
   })
 
   const corner = size / 2 - 0.55

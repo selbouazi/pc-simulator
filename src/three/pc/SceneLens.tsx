@@ -8,11 +8,14 @@ import { useAppStore } from '../../store/useAppStore'
 import { simClock } from '../simClock'
 import { phaseAt } from './choreography'
 import { drawGpuLens, GPU_LENS } from './gpuDiagram'
+import { drawHeatLens, HEAT_LENS } from './heatDiagram'
 import { drawMemoryLens, LENS } from './memoryDiagram'
+import { airflow, heat } from './thermal'
+import { drawTransistorLens, gateOn, TRANSISTOR_LENS } from './transistorDiagram'
 import type { Rig } from './rig'
 import { useRig } from './rigContext'
 
-type Mode = 'ram' | 'ssd' | 'gpu'
+type Mode = 'ram' | 'ssd' | 'gpu' | 'calor' | 'transistor'
 
 /**
  * Cómo es la lupa de cada escena: tamaño del lienzo, parte del alto de la vista que ocupa
@@ -22,8 +25,10 @@ const LAYOUT: Record<Mode, { canvas: { w: number; h: number }; height: number; p
   ram: { canvas: LENS, height: 0.72, place: 'left' },
   ssd: { canvas: LENS, height: 0.72, place: 'left' },
   gpu: { canvas: GPU_LENS, height: 0.4, place: 'bottom-left' },
+  calor: { canvas: HEAT_LENS, height: 0.4, place: 'bottom-left' },
+  transistor: { canvas: TRANSISTOR_LENS, height: 0.72, place: 'left' },
 }
-const LENS_SCENES: Record<string, Mode> = { ram: 'ram', ssd: 'ssd', grafica: 'gpu' }
+const LENS_SCENES: Record<string, Mode> = { ram: 'ram', ssd: 'ssd', grafica: 'gpu', calor: 'calor', transistor: 'transistor' }
 /** Distancia a la cámara a la que flota la lupa. */
 const DEPTH = 6
 /** Hueco (en fracción del alto de la vista) que se deja a la izquierda para la lista de escenas. */
@@ -39,12 +44,14 @@ function createLens(size: { w: number; h: number }) {
   return new MeshBasicMaterial({ map, toneMapped: false, transparent: true, opacity: 0, depthTest: false, depthWrite: false })
 }
 
-/** Dibuja la lupa de la escena. */
-function refreshLens(material: MeshBasicMaterial, mode: Mode, parts: Rig['parts'], time: number) {
+/** Dibuja la lupa de la escena. `gate` es la tensión de la puerta del transistor, suavizada. */
+function refreshLens(material: MeshBasicMaterial, mode: Mode, parts: Rig['parts'], time: number, gate: number) {
   const map = material.map as CanvasTexture
   const ctx = (map.image as HTMLCanvasElement).getContext('2d')
   if (!ctx) return
   if (mode === 'gpu') drawGpuLens(ctx, parts.cpu, parts.gpu, time)
+  else if (mode === 'calor') drawHeatLens(ctx, parts, { ...heat, boost: airflow.boost }, airflow.time * 5)
+  else if (mode === 'transistor') drawTransistorLens(ctx, time, gate)
   else if (mode === 'ram') drawMemoryLens(ctx, 'ram', parts.ram, time)
   else if (parts.ssds[0]) drawMemoryLens(ctx, 'ssd', parts.ssds[0], time)
   map.needsUpdate = true
@@ -69,7 +76,11 @@ export function SceneLens() {
   const shown = useRef({ value: 0 })
   const lastMode = useRef<Mode>('ram')
   const drawn = useRef('')
-  const materials = useMemo(() => ({ ram: createLens(LENS), ssd: createLens(LENS), gpu: createLens(GPU_LENS) }), [])
+  const materials = useMemo(
+    () => ({ ram: createLens(LENS), ssd: createLens(LENS), gpu: createLens(GPU_LENS), calor: createLens(HEAT_LENS), transistor: createLens(TRANSISTOR_LENS) }),
+    [],
+  )
+  const gate = useRef(0)
   useEffect(
     () => () => {
       for (const material of Object.values(materials)) {
@@ -103,10 +114,12 @@ export function SceneLens() {
     const material = materials[current]
     const layout = LAYOUT[current]
     const time = simClock.time
+    // La tensión de la puerta sube y baja en un instante, pero el canal se ve aparecer.
+    gate.current += ((gateOn(time) ? 1 : 0) - gate.current) * Math.min(delta * 6, 1)
     const key = `${current}|${parts.cpu.id}|${parts.ram.id}|${parts.ssds[0]?.id}|${parts.gpu?.id}|${Math.floor(time * 24)}`
     if (key !== drawn.current) {
       drawn.current = key
-      refreshLens(material, current, parts, time)
+      refreshLens(material, current, parts, time, gate.current)
     }
     m.material = material
     setOpacity(material, o)

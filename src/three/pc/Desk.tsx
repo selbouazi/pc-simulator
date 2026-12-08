@@ -12,6 +12,7 @@ import { Rounded } from './cases/chassis'
 import { LAYERS, PROGRAM_STEPS, WINDOW_AT, activeLayer, programClock } from './programSequence'
 import { drawFrameStages, gameFrame } from './frameScreen'
 import { frameClock } from './frameSequence'
+import { LOADS, heat } from './thermal'
 import { phaseAt } from './choreography'
 import { paint } from './materials'
 import { useRig } from './rigContext'
@@ -316,7 +317,16 @@ function drawScreen(ctx: CanvasRenderingContext2D, id: string, local: number, ti
       ctx.textAlign = 'left'
       return
     }
-    hud(ctx, id === 'calor' ? '60 FPS · CPU 78 °C' : '60 FPS', false)
+    if (id === 'calor') {
+      // Lo que marca el modelo térmico de la torre con la carga elegida.
+      if (heat.throttling) {
+        ctx.fillStyle = 'rgba(220, 38, 38, 0.14)'
+        ctx.fillRect(0, 0, TEX.w, TEX.h)
+      }
+      hud(ctx, `${LOADS[heat.load].label} · CPU ${Math.round(heat.cpu)} °C · ${heat.throttling ? '41' : '60'} FPS`, heat.throttling)
+      return
+    }
+    hud(ctx, '60 FPS', false)
     return
   }
   desktop(ctx)

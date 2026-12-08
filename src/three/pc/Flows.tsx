@@ -2,9 +2,9 @@ import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import {
   AdditiveBlending,
-  CanvasTexture,
   CatmullRomCurve3,
   Color,
+  Euler,
   InstancedMesh,
   MeshBasicMaterial,
   Object3D,
@@ -28,7 +28,9 @@ import { PROGRAM_CYCLE, PROGRAM_STEPS, programClock } from './programSequence'
 import { phaseAt, smooth, type Phase } from './choreography'
 import { live } from './layout'
 import { CPU_SPOT, type Rig } from './rig'
+import { glow } from './glow'
 import { useRig } from './rigContext'
+import { airflow } from './thermal'
 
 /**
  * Lo que viaja por dentro del PC en las escenas de la energía, el encendido, el arranque, un programa y la memoria:
@@ -45,6 +47,8 @@ const SCENES = {
   ram: sceneIndex('ram'),
   ssd: sceneIndex('ssd'),
   grafica: sceneIndex('grafica'),
+  calor: sceneIndex('calor'),
+  cierre: sceneIndex('cierre'),
 }
 type FlowScene = keyof typeof SCENES
 
@@ -121,6 +125,8 @@ const C = {
   control: new Color(flowColors.control.color),
   ok: new Color('#4ade80'),
   alterna: new Color('#fde68a'),
+  aireFrio: new Color('#60a5fa'),
+  aireCaliente: new Color('#f87171'),
 }
 const bright = (color: Color) => color.clone().multiplyScalar(GLOW)
 
@@ -243,6 +249,32 @@ function buildFlows(rig: Rig) {
   // El fotograma terminado sale por el cable de vídeo hasta el monitor.
   flows.push({ scene: 'grafica', step: FRAME_STEPS.salida, path: line(...toOut, curve(videoCable), [-5.4, 27, deskZ]), color: C.datos, size: 0.85, count: 12, speed: 0 })
 
+  // ── Calor: el aire entra frío por los ventiladores de entrada, se calienta en los disipadores y sale por los de salida ──
+  const center = new Vector3(0, h / 2, 0)
+  /** Un punto fuera de la caja, delante del ventilador, en la línea de su eje. */
+  const outside = (fan: Rig['fans'][number]): Vec3 => {
+    const axis = new Vector3(0, 0, 1).applyEuler(new Euler(...fan.rotation))
+    const p = v(fan.position)
+    const ahead = p.clone().addScaledVector(axis, 8)
+    const behind = p.clone().addScaledVector(axis, -8)
+    return (ahead.distanceTo(center) > behind.distanceTo(center) ? ahead : behind).toArray() as Vec3
+  }
+  const hot = gpu ? [anchors.disipador, anchors.gpu] : [anchors.disipador]
+  const intakes = rig.fans.filter((fan) => fan.direction === 'entrada')
+  const exhausts = rig.fans.filter((fan) => fan.direction === 'salida')
+  const front: Vec3 = [0, h * 0.4, d / 2 + 6]
+  const rear: Vec3 = [-4, h * 0.8, -d / 2 - 6]
+  const ins = intakes.length ? intakes.map((fan) => [outside(fan), fan.position]) : [[front, [0, h * 0.4, d / 2 - 2]]]
+  const outs = exhausts.length ? exhausts.map((fan) => [fan.position, outside(fan)]) : [[[-4, h * 0.8, -d / 2 + 2], rear]]
+  ins.forEach(([from, through], i) => {
+    flows.push({ scene: 'calor', path: line(from as Vec3, through as Vec3, hot[i % hot.length]), color: C.aireFrio, size: 0.42, count: 12, speed: 9 })
+  })
+  outs.forEach(([through, to], i) => {
+    flows.push({ scene: 'calor', path: line(hot[i % hot.length], through as Vec3, to as Vec3), color: C.aireCaliente, size: 0.42, count: 12, speed: 9 })
+  })
+  // La fuente tiene su propio ventilador: coge aire de debajo y lo saca por detrás.
+  flows.push({ scene: 'calor', path: line([psu.center[0], psu.center[1] - 5, psu.center[2] + 4], psu.center, [psu.center[0], psu.center[1], psu.z0 - 6]), color: C.aireCaliente, size: 0.36, count: 6, speed: 7 })
+
   // Cable de la pared: se ve desde la escena de la energía hasta el final.
   const powerCord = new CatmullRomCurve3([v(plug), new Vector3(plug[0], plug[1], -d / 2 - 3), new Vector3(plug[0], 0.6, -d / 2 - 6), v(wall)])
   for (const flow of flows) {
@@ -257,22 +289,6 @@ function sceneWeight(phase: Phase, index: number) {
   if (phase.index === index) return 1 - smooth(phase.transition) * 0.85
   if (phase.index === index - 1) return smooth(phase.transition)
   return 0
-}
-
-let glowTexture: CanvasTexture | null = null
-function glow() {
-  if (glowTexture) return glowTexture
-  const c = document.createElement('canvas')
-  c.width = c.height = 128
-  const ctx = c.getContext('2d')!
-  const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64)
-  g.addColorStop(0, 'rgba(255,255,255,1)')
-  g.addColorStop(0.25, 'rgba(255,255,255,0.55)')
-  g.addColorStop(1, 'rgba(255,255,255,0)')
-  ctx.fillStyle = g
-  ctx.fillRect(0, 0, 128, 128)
-  glowTexture = new CanvasTexture(c)
-  return glowTexture
 }
 
 function setHalo(sprite: Sprite, opacity: number, scale: number) {
@@ -307,14 +323,18 @@ export function Flows() {
     const { progress, builderOpen } = useAppStore.getState()
     const phase = phaseAt(progress, reducedMotion)
     const off = builderOpen || live.explode > 0.01
+    // En el cierre, a modo de resumen, vuelven la energía y los datos que van del SSD a la RAM y de la RAM a la CPU.
+    const summary = off ? 0 : sceneWeight(phase, SCENES.cierre) * 0.8
     const weights: Record<FlowScene, number> = {
-      energia: off ? 0 : sceneWeight(phase, SCENES.energia),
+      cierre: 0,
+      energia: off ? 0 : Math.max(sceneWeight(phase, SCENES.energia), summary),
       post: off ? 0 : sceneWeight(phase, SCENES.post),
-      arranque: off ? 0 : sceneWeight(phase, SCENES.arranque),
+      arranque: off ? 0 : Math.max(sceneWeight(phase, SCENES.arranque), summary),
       programa: off ? 0 : sceneWeight(phase, SCENES.programa),
-      ram: off ? 0 : sceneWeight(phase, SCENES.ram),
+      ram: off ? 0 : Math.max(sceneWeight(phase, SCENES.ram), summary),
       ssd: off ? 0 : sceneWeight(phase, SCENES.ssd),
       grafica: off ? 0 : sceneWeight(phase, SCENES.grafica),
+      calor: off ? 0 : sceneWeight(phase, SCENES.calor),
     }
     const wired = !off && phase.index >= SCENES.energia
     if (cordMesh.current) cordMesh.current.visible = wired
@@ -343,7 +363,9 @@ export function Flows() {
           if (t < 0 || t > 1) continue
           fade = 1 - i / (flow.count + 2)
         } else {
-          t = (time * (flow.speed / len) + i / flow.count) % 1
+          // El aire va más deprisa cuanto más soplan los ventiladores.
+          const clock = flow.scene === 'calor' ? airflow.time : time
+          t = (clock * (flow.speed / len) + i / flow.count) % 1
           // Se encienden al salir y se apagan al llegar.
           fade = Math.min(t * 8, (1 - t) * 8, 1)
         }

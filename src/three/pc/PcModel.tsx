@@ -21,6 +21,7 @@ import { Cooler } from './Cooler'
 import { Cpu } from './Cpu'
 import { Desk } from './Desk'
 import { Flows } from './Flows'
+import { Heat } from './Heat'
 import { SceneLens } from './SceneLens'
 import { Gpu } from './Gpu'
 import { Motherboard } from './Motherboard'
@@ -367,6 +368,7 @@ export function PcModel() {
         <ExplodeLines />
         <Desk />
         <Flows />
+        <Heat />
       </group>
       {/* Fuera del grupo de la torre: va pegada a la cámara. */}
       <SceneLens />
