@@ -249,7 +249,7 @@ export function GenericCase() {
           <boxGeometry args={[11, 1.6, 0.05]} />
         </mesh>
       ))}
-      <mesh position={[rig.boardX + 1.3, Y1 - 9, Z0 - 0.02]} material={mat.chip}>
+      <mesh position={[rig.boardX + 1.3, rig.bp(0, rig.board.v1)[1] - 5.5, Z0 - 0.02]} material={mat.chip}>
         <boxGeometry args={[2.6, 14.5, 0.05]} />
       </mesh>
 
@@ -273,6 +273,13 @@ export function GenericCase() {
             </mesh>
           ))}
         </group>
+      )}
+
+      {/* Cubierta de la fuente bajo el techo (Torrent): una chapa horizontal; la fuente se ve por el cristal */}
+      {rig.topShroudY !== null && (
+        <mesh position={[0.15, rig.topShroudY, 0]} material={body} castShadow receiveShadow>
+          <boxGeometry args={[CASE.w - 0.6, 0.2, CASE.d - 0.6]} />
+        </mesh>
       )}
 
       {/* Lateral: cristal templado con serigrafía o chapa con ranuras (se mueven juntos en el despiece) */}

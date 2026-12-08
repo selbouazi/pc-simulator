@@ -328,7 +328,8 @@ export const cases: PcCase[] = [
     expansionSlots: 7,
     front: 'malla',
     stockFans: [{ fan: 'fan-28', position: 'frontal', direction: 'entrada' }, { fan: 'fan-28', position: 'frontal', direction: 'entrada' }],
-    fanSlots: [{ position: 'frontal', sizes: [120, 140, 180], count: 3 }, { position: 'techo', sizes: [120, 140], count: 2 }, { position: 'trasera', sizes: [120, 140], count: 1 }, { position: 'inferior', sizes: [120, 140, 180], count: 3 }],
+    // La fuente va arriba, bajo una cubierta: el techo no admite ventiladores y el radiador va delante.
+    fanSlots: [{ position: 'frontal', sizes: [120, 140, 180], count: 3 }, { position: 'trasera', sizes: [120, 140], count: 1 }, { position: 'inferior', sizes: [120, 140, 180], count: 3 }],
   },
   {
     id: 'case-18',

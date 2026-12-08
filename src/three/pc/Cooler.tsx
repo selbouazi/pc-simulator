@@ -432,16 +432,21 @@ function Liquid({ rig, c, look }: { rig: Rig; c: CoolerShape; look: CoolerLook }
       {c.tubes?.map((points, i) => (
         <Tube key={i} points={points} />
       ))}
+      {/* En el techo se tumba a lo largo de z; de pie tras el frontal, a lo largo de y. */}
       <mesh position={r.center} material={radiatorBody} castShadow receiveShadow>
-        <boxGeometry args={[r.width, r.thickness, r.length]} />
+        <boxGeometry args={r.front ? [r.width, r.length, r.thickness] : [r.width, r.thickness, r.length]} />
       </mesh>
       {[-1, 1].map((side) => (
-        <mesh key={side} position={[r.center[0], r.center[1], r.center[2] + side * (r.length / 2 - 0.8)]} material={mat.plastic}>
-          <boxGeometry args={[r.width + 0.2, r.thickness + 0.3, 1.6]} />
+        <mesh
+          key={side}
+          position={r.front ? [r.center[0], r.center[1] + side * (r.length / 2 - 0.8), r.center[2]] : [r.center[0], r.center[1], r.center[2] + side * (r.length / 2 - 0.8)]}
+          material={mat.plastic}
+        >
+          <boxGeometry args={r.front ? [r.width + 0.2, 1.6, r.thickness + 0.3] : [r.width + 0.2, r.thickness + 0.3, 1.6]} />
         </mesh>
       ))}
       {r.fans.map((position) => (
-        <group key={position.join()} position={position} rotation-x={Math.PI / 2}>
+        <group key={position.join()} position={position} rotation-x={r.front ? 0 : Math.PI / 2}>
           <Fan size={r.fanSize} speed={1.2} look={look.fan} />
         </group>
       ))}

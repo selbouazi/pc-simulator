@@ -51,7 +51,7 @@ export function resolveShot(shot: CameraShot, out: CameraShot): CameraShot {
     // así que se mira directamente a ella desde el cristal, con la fuente a la izquierda del panel de texto.
     const [x, y, z] = psu.center
     // Bajo el techo si va arriba (si no, la cámara quedaría por encima de la caja).
-    out.position = [x + 30, y + (psu.spot === 'arriba-delante' ? -1.5 : 6), z + 2]
+    out.position = [x + 30, y + (psu.spot.startsWith('arriba') ? -1.5 : 6), z + 2]
     out.target = [x, y - 1, z - 6]
   }
   if (focus === 'fuente' && psu.spot === 'camara-trasera') {

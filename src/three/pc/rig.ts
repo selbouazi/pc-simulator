@@ -51,7 +51,8 @@ export interface CoolerShape {
   fans: { u: number; h: number; size: number }[]
   /** Solo en las líquidas: bomba sobre la CPU, radiador en el techo y tubos. */
   pump?: { top: number }
-  radiator?: { center: Vec3; length: number; width: number; thickness: number; fans: Vec3[]; fanSize: number }
+  /** Radiador en el techo (a lo largo de z) o, si `front`, de pie tras el frontal (a lo largo de y). */
+  radiator?: { center: Vec3; length: number; width: number; thickness: number; fans: Vec3[]; fanSize: number; front?: boolean }
   tubes?: Vec3[][]
 }
 
@@ -99,6 +100,8 @@ export interface Rig {
   psu: Box & { size: Psu['size']; spot: PsuSpot; center: Vec3; rotation: Vec3; dims: Vec3 }
   /** Altura de la cubierta de la fuente; null si la caja no tiene. */
   shroudY: number | null
+  /** Cubierta de la fuente bajo el techo (Torrent); null si no la hay. */
+  topShroudY: number | null
   grommets: [number, number][]
   expansion: { x: number; y: number[] }
   fans: FanPlacement[]
@@ -219,6 +222,12 @@ function psuPlacement(psu: Psu, spot: PsuSpot, w: number, h: number, d: number):
   let y0: number
   let z0: number
   switch (spot) {
+    case 'arriba-detras':
+      // Bajo el techo y detrás, con la toma de red en la trasera.
+      x0 = -w / 2 + 2.5
+      y0 = h - 1 - H
+      z0 = -d / 2 + 0.6
+      break
     case 'arriba-delante':
       // Bajo el techo, delante, donde no estorba a la gráfica.
       x0 = -w / 2 + 3
@@ -343,6 +352,7 @@ export function computeRig(build: Build): Rig {
 
   const psuShape = psuPlacement(psu, spot, w, h, d)
   const shroudY = spot !== 'abajo' || !caseLook.shroud ? null : psuShape.y1 + caseLook.shroud.gap
+  const topShroudY = spot === 'arriba-detras' && caseLook.shroud ? psuShape.y0 - caseLook.shroud.gap : null
 
   // SSD: los NVMe ocupan los M.2 en orden; los SATA van sobre la cubierta de la fuente (o en el suelo).
   const nvme = ssds.filter((ssd) => ssd.form === 'M.2')
@@ -361,26 +371,47 @@ export function computeRig(build: Build): Rig {
     const length = cooler.radiator / 10 + 3.4
     const thickness = coolerLooks[cooler.id]?.radiatorThickness ?? 2.7
     const count = cooler.fans.reduce((sum, fan) => sum + fan.count, 0)
-    const y = h - 0.4 - thickness / 2
-    const zc = -d / 2 + 2.5 + length / 2
-    const x = 2
-    const fanY = y - thickness / 2 - fanSize * 0.105
-    coolerS.radiator = {
-      center: [x, y, zc],
-      length,
-      width: fanSize + 0.6,
-      thickness,
-      fanSize,
-      fans: Array.from({ length: count }, (_, i): Vec3 => [x, fanY, zc + (i - (count - 1) / 2) * (fanSize + 0.2)]),
-    }
     const pump = bp(CPU_SPOT.u + 1.6, CPU_SPOT.v + 1.2, CPU_TOP + 2.4)
-    const end = (dz: number): Vec3 => [x - 3.5, y - thickness / 2 - 0.4, zc + length / 2 - 2 + dz]
-    coolerS.tubes = [0, 1].map((k) => {
-      const dz = k * 1.6
-      const start: Vec3 = [pump[0], pump[1] + k * 1.4, pump[2]]
-      const e = end(dz)
-      return [start, [start[0] + 4, start[1] + 1.5, start[2] + 1], [e[0], e[1] - 4, e[2] - 3], e]
-    })
+    const x = 2
+    if (topShroudY !== null) {
+      // Con la fuente bajo el techo, el radiador va de pie tras los ventiladores del frontal.
+      const zc = d / 2 - 6.6 - thickness / 2
+      const y = Math.min(h / 2 + 1, topShroudY - 0.5 - length / 2)
+      const fanZ = zc - thickness / 2 - fanSize * 0.105
+      coolerS.radiator = {
+        center: [x, y, zc],
+        length,
+        width: fanSize + 0.6,
+        thickness,
+        fanSize,
+        front: true,
+        fans: Array.from({ length: count }, (_, i): Vec3 => [x, y + (i - (count - 1) / 2) * (fanSize + 0.2), fanZ]),
+      }
+      coolerS.tubes = [0, 1].map((k) => {
+        const start: Vec3 = [pump[0], pump[1] + k * 1.4, pump[2]]
+        const e: Vec3 = [x - 3.5, y + length / 2 - 2 - k * 1.6, zc - thickness / 2 - 0.4]
+        return [start, [start[0] + 4, start[1] + 1, start[2] + 2], [e[0], e[1], e[2] - 6], e]
+      })
+    } else {
+      const y = h - 0.4 - thickness / 2
+      const zc = -d / 2 + 2.5 + length / 2
+      const fanY = y - thickness / 2 - fanSize * 0.105
+      coolerS.radiator = {
+        center: [x, y, zc],
+        length,
+        width: fanSize + 0.6,
+        thickness,
+        fanSize,
+        fans: Array.from({ length: count }, (_, i): Vec3 => [x, fanY, zc + (i - (count - 1) / 2) * (fanSize + 0.2)]),
+      }
+      const end = (dz: number): Vec3 => [x - 3.5, y - thickness / 2 - 0.4, zc + length / 2 - 2 + dz]
+      coolerS.tubes = [0, 1].map((k) => {
+        const dz = k * 1.6
+        const start: Vec3 = [pump[0], pump[1] + k * 1.4, pump[2]]
+        const e = end(dz)
+        return [start, [start[0] + 4, start[1] + 1.5, start[2] + 1], [e[0], e[1] - 4, e[2] - 3], e]
+      })
+    }
   }
 
   const pcieY = bp(0, layout.pcie[0].v)[1]
@@ -467,6 +498,7 @@ export function computeRig(build: Build): Rig {
     cooler: coolerS,
     psu: psuShape,
     shroudY,
+    topShroudY,
     grommets,
     expansion,
     fans,

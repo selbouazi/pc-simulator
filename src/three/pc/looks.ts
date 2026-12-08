@@ -92,7 +92,7 @@ export interface CaseLook {
   shroudVents?: boolean
   /** Hueco entre el techo y el canto de arriba de la placa (cm): cada caja la atornilla a su altura. */
   topGap: number
-  /** Si tapa la fuente con una cubierta y cuánto aire deja encima de ella (solo con la fuente abajo). */
+  /** Si tapa la fuente con una cubierta y cuánto hueco deja entre las dos (abajo, o arriba en la Torrent). */
   shroud: false | { gap: number }
   /** Dónde va la fuente; si no se indica, abajo y detrás, tumbada. */
   psuSpot?: PsuSpot
@@ -102,11 +102,12 @@ export interface CaseLook {
  * Sitio de la fuente en cada caja:
  * - abajo: tumbada en el suelo, detrás (la mayoría de torres).
  * - arriba-delante: tumbada bajo el techo, delante (cajas pequeñas como la NR200P o la Node 304).
+ * - arriba-detras: tumbada bajo el techo, detrás, con su cubierta; el suelo queda para ventiladores (Torrent).
  * - delante-vertical: de pie detrás del frontal, encima de la gráfica (Jonsbo D31).
  * - camara-trasera: de canto en la cámara de detrás de la bandeja de la placa (cajas de doble cámara).
  * - abajo-de-lado: de canto en el suelo, junto al lateral, en la cámara de abajo (Core V1).
  */
-export type PsuSpot = 'abajo' | 'arriba-delante' | 'delante-vertical' | 'camara-trasera' | 'abajo-de-lado'
+export type PsuSpot = 'abajo' | 'arriba-delante' | 'arriba-detras' | 'delante-vertical' | 'camara-trasera' | 'abajo-de-lado'
 
 export const caseLooks: Record<string, CaseLook> = {
   // NR200P: caja pequeña tipo «sándwich», laterales de chapa con ranuras.
@@ -139,7 +140,7 @@ export const caseLooks: Record<string, CaseLook> = {
   'case-15': { body: '#d9dce0', front: 'malla-fina', frontColor: '#cfd3d8', side: 'cristal', feet: 'patas', topGap: 2.8, shroud: false, psuSpot: 'delante-vertical' },
   'case-16': { body: '#141517', front: 'perforado', frontColor: '#1a1b1e', side: 'cristal', feet: 'tiras', light: { color: '#f472b6', where: 'canto' }, topGap: 3.5, shroud: { gap: 1.2 } },
   // Torrent: frontal en Y con dos ventiladores de 180 mm.
-  'case-17': { body: '#121315', front: 'malla-facetada', frontColor: '#1c1e21', side: 'cristal', feet: 'tiras', shroudVents: true, topGap: 5, shroud: { gap: 1.6 } },
+  'case-17': { body: '#121315', front: 'malla-facetada', frontColor: '#1c1e21', side: 'cristal', feet: 'tiras', topGap: 12.5, shroud: { gap: 1.6 }, psuSpot: 'arriba-detras' },
   // O11 Dynamic EVO: cristal delante y al lado, sin cubierta de fuente (va en la cámara de atrás).
   'case-18': { body: '#e5e7eb', front: 'perforado', frontColor: '#e5e7eb', side: 'cristal', feet: 'tiras', topGap: 3.5, shroud: false, psuSpot: 'camara-trasera' },
   'case-19': { body: '#131416', front: 'perforado', frontColor: '#18191c', side: 'cristal', feet: 'tiras', cableCover: true, topGap: 6, shroud: { gap: 1.6 } },
