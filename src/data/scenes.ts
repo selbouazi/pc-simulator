@@ -240,6 +240,7 @@ export const scenes: SceneDef[] = [
     actions: [
       { id: 'volver-a-empezar', label: 'Volver a empezar' },
       { id: 'cambiar-pc', label: 'Cambiar de PC' },
+      { id: 'creditos', label: 'Créditos' },
     ],
   },
 ]

@@ -22,6 +22,17 @@ export function InfoPanel() {
   return <PanelContent key={scene.id} scene={scene} index={index} />
 }
 
+/** Lo que enseñan los esquemas animados (dibujados en la escena 3D), para quien no puede verlos. */
+const VISUAL_DESCRIPTION: Record<string, string> = {
+  cpu: 'Esquema animado del chip: los núcleos con sus hilos, la caché L3 y las instrucciones que llegan desde la RAM.',
+  nucleo: 'Esquema animado de un núcleo: las instrucciones pasan por las cinco etapas (buscar, decodificar, ejecutar, memoria y guardar).',
+  ram: 'Esquema animado de un chip de RAM: las celdas con carga son unos y las vacías ceros; la carga se escapa y el refresco la repone fila a fila. De vez en cuando se lee una fila entera hacia la CPU.',
+  ssd: 'Esquema animado del SSD: el controlador reparte los bloques entre cuatro chips NAND a la vez, las celdas apiladas guardan electrones sin corriente y una carrera compara el SSD con un disco duro.',
+  grafica: 'El monitor construye el fotograma por etapas: geometría, vértices, rasterizado, texturas y píxeles. Un esquema compara a la CPU, que dibuja píxel a píxel, con la GPU, que hace una fila entera a la vez.',
+  calor: 'Esquema con los termómetros de la CPU y la gráfica, la velocidad de los ventiladores y los vatios que acaban en calor. Cambia con los botones de carga.',
+  transistor: 'Esquema de un transistor en corte: con tensión en la puerta se forma un canal y la corriente pasa (1); sin tensión no pasa (0). Debajo, las puertas NOT, AND y OR y un sumador de 1 bit.',
+}
+
 function PanelContent({ scene, index }: { scene: SceneDef; index: number }) {
   const level = useAppStore((s) => s.level)
   const pc = useAppStore((s) => s.pc)
@@ -39,6 +50,7 @@ function PanelContent({ scene, index }: { scene: SceneDef; index: number }) {
   const runAction = (id: string) => {
     if (id === 'volver-a-empezar') scrollToScene(0, !reducedMotion)
     if (id === 'cambiar-pc') togglePc()
+    if (id === 'creditos') useAppStore.getState().setCreditsOpen(true)
     // Vuelve a empezar el guion desde el doble clic.
     if (id === 'abrir-programa') programStart.at = simClock.time
     if (id.startsWith('carga-')) {
@@ -116,6 +128,7 @@ function PanelContent({ scene, index }: { scene: SceneDef; index: number }) {
         >
           {moreOpen ? '− Saber menos' : '+ Saber más'}
         </button>
+        {VISUAL_DESCRIPTION[scene.id] && <p className="sr-only">{VISUAL_DESCRIPTION[scene.id]}</p>}
         {moreOpen && (
           <p id="saber-mas" className="mt-2 text-sm leading-relaxed text-ink-200">
             {scene.more}
