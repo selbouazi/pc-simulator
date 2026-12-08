@@ -5,6 +5,8 @@ import { PerspectiveCamera, Vector3 } from 'three'
 import { scenes } from '../data/scenes'
 import { BUILDER_LAYOUT, steps } from '../ui/builder/steps'
 import { builderShot } from './builderShots'
+import { resolveShot } from './sceneShots'
+import type { CameraShot } from '../types'
 import { useAppStore } from '../store/useAppStore'
 import { sampleShot, sceneAt, type ShotSample } from '../timeline/timeline'
 import { simClock, speedFactor } from './simClock'
@@ -23,7 +25,8 @@ const UP = new Vector3(0, 1, 0)
  */
 export function CameraRig({ reducedMotion }: { reducedMotion: boolean }) {
   const gl = useThree((state) => state.gl)
-  const shots = useMemo(() => scenes.map((scene) => scene.camera), [])
+  // Planos de cada escena para el montaje actual (se recalculan en cada fotograma: siguen a sus piezas).
+  const shots = useMemo<CameraShot[]>(() => scenes.map((scene) => ({ ...scene.camera })), [])
   const sample = useRef<ShotSample>({ position: [0, 0, 0], target: [0, 0, 0], fov: 35, transition: 0 })
   const look = useRef(new Vector3())
   const desired = useRef(new Vector3())
@@ -75,6 +78,7 @@ export function CameraRig({ reducedMotion }: { reducedMotion: boolean }) {
     if (!paused) simClock.time += delta * speedFactor[speed]
 
     // En el montador, la cámara mira la pieza del paso; si no, sigue el recorrido.
+    scenes.forEach((scene, i) => resolveShot(scene.camera, shots[i]))
     const shot = builderOpen ? builderShot(steps[builderStep].part, builderSample.current) : sampleShot(progress, shots, sample.current, reducedMotion)
 
     // Al soltar, la cámara vuelve sola al plano de la escena; en la portada y en el montador se queda donde la dejes.

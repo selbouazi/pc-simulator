@@ -22,10 +22,15 @@ export type ComponentId =
   | 'transistor'
 
 /** Plano de cámara de la escena: desde dónde mira, hacia dónde y con qué ángulo de visión. */
+/** Qué sigue un plano de cámara: una pieza (se mueve con ella) o la torre entera (crece o mengua con la caja). */
+export type ShotFocus = 'torre' | 'placa' | 'cpu' | 'disipador' | 'ram' | 'ssd' | 'fuente' | 'gpu' | 'ventiladores'
+
 export interface CameraShot {
+  /** Posición y objetivo tal como se ven con el montaje de referencia (ejemplo A). */
   position: Vec3
   target: Vec3
   fov: number
+  focus?: ShotFocus
 }
 
 export interface SceneText {
