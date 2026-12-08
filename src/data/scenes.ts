@@ -99,7 +99,7 @@ export const scenes: SceneDef[] = [
     shortTitle: 'Abrir un programa',
     title: 'Abrir un programa',
     text: {
-      simple: 'Al hacer doble clic, la orden baja por capas de software hasta el hardware, y los datos suben de vuelta hasta que aparece la ventana.',
+      simple: 'Al hacer doble clic (destello blanco), la orden baja por capas de software hasta el hardware: la CPU pide el programa al SSD (amarillo). Los datos suben a la RAM (azul), la CPU ejecuta sus instrucciones (naranja) y la imagen viaja por el cable hasta el monitor. El botón de abajo lo repite desde el principio.',
       tecnico: 'La aplicación hace una llamada al sistema; el kernel localiza el ejecutable en el sistema de archivos, el driver NVMe lo lee del SSD y el kernel lo carga en memoria y crea un proceso.',
     },
     more: 'El software son capas de traducción: cada una convierte lo que quieres hacer en algo que la capa de debajo entiende.',
@@ -107,7 +107,7 @@ export const scenes: SceneDef[] = [
       A: 'La ventana la dibuja la iGPU, dentro de la CPU, usando la RAM compartida.',
       B: 'La ventana la dibuja la GPU dedicada en su propia VRAM, tras recibir los datos por PCIe.',
     },
-    camera: { position: [150, 54, 44], target: [0, 22, 36], fov: 38, focus: 'torre' },
+    camera: { position: [146, 54, 40], target: [0, 22, 14], fov: 40, focus: 'torre' },
     components: ['monitor', 'cpu', 'ram', 'ssd', 'gpu'],
     animations: ['capas-software', 'orden-baja', 'datos-suben'],
     actions: [{ id: 'abrir-programa', label: 'Abrir un programa' }],
@@ -117,7 +117,7 @@ export const scenes: SceneDef[] = [
     shortTitle: 'Dentro de la CPU',
     title: 'Dentro de la CPU',
     text: {
-      simple: 'Bajo el disipador y la tapa metálica hay un chip de silicio con varios núcleos. Cada núcleo lleva uno o dos hilos: dos tareas que puede ir alternando a la vez. Los carriles de colores son esos hilos.',
+      simple: 'Bajo el disipador y la tapa metálica hay un chip de silicio con varios núcleos. Cada núcleo lleva uno o dos hilos: dos tareas que puede ir alternando a la vez. Los carriles de colores son esos hilos, y las cápsulas naranjas son instrucciones que llegan de la RAM y suben por la caché L3 hasta los núcleos.',
       tecnico: 'El die contiene los núcleos, la caché (L1 y L2 por núcleo, L3 compartida), el controlador de memoria y las líneas PCIe. Con Hyper-Threading (Intel) o SMT (AMD) cada núcleo ejecuta 2 hilos. Las Intel híbridas mezclan núcleos P (rápidos, 2 hilos) y E (pequeños, 1 hilo); las Ryzen reparten los núcleos en chiplets de 8 junto a un chip de E/S.',
     },
     more: 'La caché existe porque ir a la RAM es lento para la CPU: leer de la L1 cuesta unos pocos ciclos; ir a la RAM, cientos. El esquema cambia con la CPU elegida en el montador: prueba una con núcleos E, una Core Ultra (sin Hyper-Threading) o un Ryzen X3D con su caché apilada.',
