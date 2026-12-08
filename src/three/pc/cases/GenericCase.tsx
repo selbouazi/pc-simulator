@@ -6,6 +6,7 @@ import type { CaseLook } from '../looks'
 import { ledMaterial, mat, paint } from '../materials'
 import { useRig } from '../rigContext'
 import { createMeshAlpha, createTriangleAlpha, createWoodTexture } from '../textures'
+import { CaseFace } from './CaseFace'
 import type { FootProps } from './feet'
 import { Shell } from './Shell'
 
@@ -87,6 +88,12 @@ function FrontFill({ look, w, h }: { look: CaseLook; w: number; h: number }) {
   )
 }
 
+/** Marco del frontal: el plástico negro de casi todas, o la chapa de la caja si es clara. */
+function faceFrame(look: CaseLook) {
+  const light = Number.parseInt(look.body.slice(1, 3), 16) > 0x90
+  return light ? paint(look.body, 0.5, 0.45) : mat.plastic
+}
+
 /** Patas metálicas finas (North y parecidas). */
 function SlimFoot({ x, z, height }: FootProps) {
   return (
@@ -146,9 +153,16 @@ export function GenericCase() {
       glassScrews
       Foot={look.feet === 'patas' ? SlimFoot : StripFoot}
     >
-      {/* Frontal: marco, relleno propio del modelo y luces */}
+      {/* Frontal propio de la caja (malla, cristal, puerta o la Y de la Torrent) */}
+      {chassis.face && (
+        <group position={[0, (Y0 + Y1) / 2, Z1 - FRONT]}>
+          <CaseFace face={chassis.face} look={look} w={CASE.w} h={Y1 - Y0} depth={FRONT} frame={faceFrame(look)} />
+        </group>
+      )}
+
+      {/* Frontal: marco, relleno propio del modelo (si no tiene ficha de frontal) y luces */}
       <group position={[0, (Y0 + Y1) / 2, Z1]}>
-        {[
+        {!chassis.face && [
           [0, (Y1 - Y0) / 2 - 1, CASE.w, 2],
           [0, -(Y1 - Y0) / 2 + 1, CASE.w, 2],
           [-X1 + 1, 0, 2, Y1 - Y0],
@@ -158,9 +172,9 @@ export function GenericCase() {
             <boxGeometry args={[w, h, 1]} />
           </mesh>
         ))}
-        <FrontFill look={look} w={CASE.w - 4} h={Y1 - Y0 - 4} />
+        {!chassis.face && <FrontFill look={look} w={CASE.w - 4} h={Y1 - Y0 - 4} />}
         {look.light?.where === 'canto' && (
-          <mesh position={[X1 - 1, 0, 0.12]} material={frontLed}>
+          <mesh position={[X1 - 0.35, 0, 0.12]} material={frontLed}>
             <boxGeometry args={[0.18, Y1 - Y0 - 6, 0.06]} />
           </mesh>
         )}
