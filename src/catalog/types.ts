@@ -20,6 +20,8 @@ export interface Cpu {
   socket: Socket
   cores: number
   threads: number
+  /** Núcleos de rendimiento (P) en las híbridas sin Hyper-Threading; el resto son de eficiencia (E). */
+  pCores?: number
   /** Potencia nominal de diseño (W). */
   tdp: number
   /** Consumo sostenido en carga máxima (PL2 en Intel, PPT en AMD), en W. */
