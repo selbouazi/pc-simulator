@@ -8,7 +8,7 @@ Se pueden comparar dos PCs:
 
 La idea es que todo sea un único objeto 3D que nunca se corta: la cámara se acerca, las piezas se abren y cada escena nace de la anterior.
 
-> **Estado:** fase 7 de 8 terminada. Cada visitante puede montar su propio PC con piezas reales, que se ven en 3D con su aspecto y medidas, y el recorrido ya enseña la energía, el encendido, el arranque, cómo se abre un programa y el interior de la CPU con sus núcleos e hilos, y una lupa dentro de la RAM (celdas que pierden carga y se refrescan) y del SSD (el controlador reparte los datos entre chips NAND y gana a un disco duro), cómo la gráfica construye un fotograma por etapas mientras la CPU y la GPU compiten por dibujarlo, el calor (se elige la carga y suben las temperaturas, aceleran los ventiladores y el aire entra frío y sale caliente) y un transistor por dentro con las puertas lógicas y un sumador de 1 bit. Queda el pulido final.
+> **Estado:** las 8 fases del plan están terminadas. Cada visitante puede montar su propio PC con piezas reales, que se ven en 3D con su aspecto y medidas, y el recorrido ya enseña la energía, el encendido, el arranque, cómo se abre un programa y el interior de la CPU con sus núcleos e hilos, y una lupa dentro de la RAM (celdas que pierden carga y se refrescan) y del SSD (el controlador reparte los datos entre chips NAND y gana a un disco duro), cómo la gráfica construye un fotograma por etapas mientras la CPU y la GPU compiten por dibujarlo, el calor (se elige la carga y suben las temperaturas, aceleran los ventiladores y el aire entra frío y sale caliente) y un transistor por dentro con las puertas lógicas y un sumador de 1 bit. Tiene pantalla de carga, sonido opcional sintetizado en el navegador, créditos al final del recorrido y lupas que se recolocan en el móvil.
 
 ## Qué hay ahora mismo
 
@@ -162,7 +162,8 @@ src/
 │       ├── PartLabels.tsx   # Etiquetas y tarjeta flotante (HTML encima del lienzo)
 │       ├── IntroAtmosphere.tsx # Haz de luz y polvo de la portada
 │       └── Case, Motherboard, Cpu, Cooler, Ram, Ssd, Gpu, Psu, CaseFans, Cables (.tsx)
-├── ui/                # Interfaz 2D sobre el lienzo: barra superior, escenas, panel…
+├── ui/                # Interfaz 2D sobre el lienzo: barra superior, escenas, panel, pantalla de carga y créditos…
+├── audio/             # Sonidos sintetizados con Web Audio, al compás de cada escena
 │   └── builder/       # Montador «Monta tu PC»: pasos, catálogo, ventiladores e informe
 ├── hooks/             # Teclado y movimiento reducido
 ├── types/             # Tipos compartidos
@@ -205,7 +206,7 @@ Las coordenadas 3D están en centímetros. La torre está centrada en el origen,
 5. ~~Memoria y almacenamiento (escenas 9 y 10)~~
 6. ~~Gráfica (escena 11)~~
 7. ~~Calor y transistor (escenas 12, 13 y 14)~~
-8. Pulido: rendimiento, móvil, accesibilidad, sonido, créditos y pantalla de carga
+8. ~~Pulido: rendimiento, móvil, accesibilidad, sonido, créditos y pantalla de carga~~
 
 ## Modelos 3D
 
