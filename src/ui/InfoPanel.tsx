@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
+import { FAULT_DEMOS, FAULT_SCENES, buildFaults, faultInScene } from '../data/faults'
 import { pcs } from '../data/pcs'
 import { SCENE_COUNT, scenes } from '../data/scenes'
 import { useReducedMotion } from '../hooks/useReducedMotion'
@@ -85,6 +86,8 @@ function PanelContent({ scene, index }: { scene: SceneDef; index: number }) {
           </div>
         )}
 
+        <FaultBox sceneId={scene.id} />
+
         <button
           type="button"
           onClick={() => setMoreOpen((open) => !open)}
@@ -137,5 +140,48 @@ function PanelContent({ scene, index }: { scene: SceneDef; index: number }) {
         </div>
       </div>
     </aside>
+  )
+}
+
+/** Lo que falla en esta escena (del montaje o simulado) y los botones para simular un fallo. */
+function FaultBox({ sceneId }: { sceneId: string }) {
+  const build = useAppStore((s) => s.build)
+  const demoId = useAppStore((s) => s.faultDemo)
+  const setFaultDemo = useAppStore((s) => s.setFaultDemo)
+  const real = useMemo(() => buildFaults(build), [build])
+  const demos = FAULT_DEMOS.filter((demo) => FAULT_SCENES[demo.kind].includes(sceneId))
+  if (demos.length === 0) return null
+  const demo = FAULT_DEMOS.find((item) => item.id === demoId) ?? null
+  const shown = faultInScene(sceneId, demo, real)
+
+  return (
+    <div className="mt-4">
+      {shown && (
+        <div aria-live="polite" className="rounded-lg border-l-2 border-red-400 bg-red-500/10 px-3 py-2.5 text-sm">
+          <p className="text-xs font-semibold text-red-300">{shown.simulated ? 'Fallo simulado' : 'Fallo de tu PC'}</p>
+          <p className="mt-0.5 font-semibold text-white">{shown.fault.title}</p>
+          <p className="mt-0.5 text-ink-200">{shown.fault.detail}</p>
+        </div>
+      )}
+      <p className="mt-3 text-xs font-semibold text-ink-400">Simular un fallo</p>
+      <div className="mt-1.5 flex flex-wrap gap-1.5">
+        {demos.map((item) => {
+          const active = item.id === demoId
+          return (
+            <button
+              key={item.id}
+              type="button"
+              aria-pressed={active}
+              onClick={() => setFaultDemo(active ? null : item.id)}
+              className={`rounded-lg px-2.5 py-1 text-xs font-semibold ring-1 transition-colors ${
+                active ? 'bg-red-500/20 text-red-200 ring-red-400/60' : 'bg-ink-700 text-ink-100 ring-white/10 hover:bg-ink-600'
+              }`}
+            >
+              {item.label}
+            </button>
+          )
+        })}
+      </div>
+    </div>
   )
 }

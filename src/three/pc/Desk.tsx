@@ -2,6 +2,7 @@ import { useFrame } from '@react-three/fiber'
 import { easing } from 'maath'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import { BoxGeometry, CanvasTexture, Color, Group, InstancedMesh, MeshBasicMaterial, Object3D, SRGBColorSpace } from 'three'
+import { FAULT_DEMOS, buildFaults, faultInScene, type FaultKind } from '../../data/faults'
 import { scenes } from '../../data/scenes'
 import { useReducedMotion } from '../../hooks/useReducedMotion'
 import { useAppStore } from '../../store/useAppStore'
@@ -184,9 +185,61 @@ function gameFrame(ctx: CanvasRenderingContext2D, reveal: number) {
   }
 }
 
-function drawScreen(ctx: CanvasRenderingContext2D, id: string, local: number, time: number) {
+/** Pantalla negra con el aviso del propio monitor, que se pasea despacio para no quemar el panel. */
+function noSignal(ctx: CanvasRenderingContext2D, time: number) {
+  ctx.fillStyle = '#000000'
+  ctx.fillRect(0, 0, TEX.w, TEX.h)
+  const w = 380
+  const h = 120
+  const x = (TEX.w - w) / 2 + Math.sin(time * 0.35) * 220
+  const y = (TEX.h - h) / 2 + Math.sin(time * 0.27 + 1) * 150
+  ctx.fillStyle = '#1f2937'
+  roundRect(ctx, x, y, w, h, 10)
+  ctx.fill()
+  ctx.strokeStyle = '#64748b'
+  ctx.lineWidth = 3
+  ctx.stroke()
+  ctx.textAlign = 'center'
+  ctx.fillStyle = '#f1f5f9'
+  ctx.font = '700 46px Arial, Helvetica, sans-serif'
+  ctx.fillText('Sin señal', x + w / 2, y + 62)
+  ctx.fillStyle = '#94a3b8'
+  ctx.font = '24px Arial, Helvetica, sans-serif'
+  ctx.fillText('HDMI 1', x + w / 2, y + 98)
+  ctx.textAlign = 'left'
+}
+
+/** Con la fuente corta, el juego aguanta unos segundos y el PC se apaga de golpe; luego vuelve a empezar. */
+const BLACKOUT = { cycle: 5.5, on: 3.2 }
+const blackedOut = (time: number) => time % BLACKOUT.cycle > BLACKOUT.on
+
+function hud(ctx: CanvasRenderingContext2D, text: string, bad: boolean) {
+  ctx.font = '600 28px Consolas, "Courier New", monospace'
+  const w = ctx.measureText(text).width + 30
+  ctx.fillStyle = bad ? 'rgba(69, 10, 10, 0.8)' : 'rgba(2, 6, 23, 0.7)'
+  roundRect(ctx, 16, 16, w, 48, 8)
+  ctx.fill()
+  ctx.fillStyle = bad ? '#fca5a5' : '#a5f3fc'
+  ctx.fillText(text, 31, 49)
+}
+
+function drawScreen(ctx: CanvasRenderingContext2D, id: string, local: number, time: number, fault: FaultKind | null) {
   ctx.textAlign = 'left'
   ctx.textBaseline = 'alphabetic'
+  if (fault === 'sin-imagen') {
+    noSignal(ctx, time)
+    return
+  }
+  if (fault === 'apagon' && blackedOut(time)) {
+    // Un destello al cortarse y luego, sin señal.
+    if (time % BLACKOUT.cycle < BLACKOUT.on + 0.15) {
+      ctx.fillStyle = '#e2e8f0'
+      ctx.fillRect(0, TEX.h / 2 - 3, TEX.w, 6)
+      return
+    }
+    noSignal(ctx, time)
+    return
+  }
   if (id === 'energia') {
     ctx.fillStyle = '#030405'
     ctx.fillRect(0, 0, TEX.w, TEX.h)
@@ -248,13 +301,28 @@ function drawScreen(ctx: CanvasRenderingContext2D, id: string, local: number, ti
     return
   }
   if (id === 'grafica' || id === 'calor') {
+    if (fault === 'lento') {
+      // Cada fotograma tarda una eternidad en dibujarse.
+      gameFrame(ctx, clamp01((time % 6) / 5))
+      hud(ctx, '9 FPS', true)
+      return
+    }
     gameFrame(ctx, id === 'grafica' ? clamp01((time % 2.4) / 1.6) : 1)
-    ctx.fillStyle = 'rgba(2, 6, 23, 0.7)'
-    roundRect(ctx, 16, 16, id === 'calor' ? 340 : 130, 48, 8)
-    ctx.fill()
-    ctx.fillStyle = '#a5f3fc'
-    ctx.font = '600 28px Consolas, "Courier New", monospace'
-    ctx.fillText(id === 'calor' ? '60 FPS · CPU 78 °C' : '60 FPS', 30, 49)
+    if (fault === 'calor') {
+      ctx.fillStyle = 'rgba(220, 38, 38, 0.18)'
+      ctx.fillRect(0, 0, TEX.w, TEX.h)
+      hud(ctx, '14 FPS · CPU 100 °C', true)
+      ctx.fillStyle = 'rgba(69, 10, 10, 0.85)'
+      roundRect(ctx, TEX.w / 2 - 330, TEX.h - 110, 660, 56, 10)
+      ctx.fill()
+      ctx.fillStyle = '#fecaca'
+      ctx.font = '600 26px Arial, Helvetica, sans-serif'
+      ctx.textAlign = 'center'
+      ctx.fillText('La CPU baja su velocidad: está demasiado caliente', TEX.w / 2, TEX.h - 73)
+      ctx.textAlign = 'left'
+      return
+    }
+    hud(ctx, id === 'calor' ? '60 FPS · CPU 78 °C' : '60 FPS', false)
     return
   }
   desktop(ctx)
@@ -274,11 +342,11 @@ function drawScreen(ctx: CanvasRenderingContext2D, id: string, local: number, ti
 }
 
 /** Redibuja la textura de la pantalla. */
-function refreshScreen(material: MeshBasicMaterial, id: string, local: number, time: number) {
+function refreshScreen(material: MeshBasicMaterial, id: string, local: number, time: number, fault: FaultKind | null) {
   const map = material.map as CanvasTexture
   const ctx = (map.image as HTMLCanvasElement).getContext('2d')
   if (!ctx) return
-  drawScreen(ctx, id, local, time)
+  drawScreen(ctx, id, local, time, fault)
   map.needsUpdate = true
 }
 
@@ -345,6 +413,8 @@ export function Desk() {
   const led = useRef<MeshBasicMaterial>(null)
   const shown = useRef({ value: 0 })
   const drawn = useRef('')
+  const build = useAppStore((state) => state.build)
+  const faults = useMemo(() => buildFaults(build), [build])
 
   const screen = useMemo(() => {
     const c = document.createElement('canvas')
@@ -372,12 +442,17 @@ export function Desk() {
 
     const id = scenes[phase.index].id
     const time = simClock.time
-    const key = ANIMATED.has(id) ? `${id}|${Math.floor(time * 12)}|${Math.floor(phase.local * 40)}` : id
+    const demo = FAULT_DEMOS.find((item) => item.id === useAppStore.getState().faultDemo) ?? null
+    const fault = faultInScene(id, demo, faults)?.fault.kind ?? null
+    const animated = ANIMATED.has(id) || fault !== null
+    const key = animated ? `${id}|${fault}|${Math.floor(time * 12)}|${Math.floor(phase.local * 40)}` : id
     if (key !== drawn.current) {
       drawn.current = key
-      refreshScreen(screen, id, phase.local, time)
+      refreshScreen(screen, id, phase.local, time, fault)
     }
-    if (led.current) led.current.color.set(id === 'energia' ? '#f59e0b' : '#e2e8f0')
+    // En espera (naranja) si está apagado o no le llega señal.
+    const standby = id === 'energia' || fault === 'sin-imagen' || (fault === 'apagon' && blackedOut(time))
+    if (led.current) led.current.color.set(standby ? '#f59e0b' : '#e2e8f0')
   })
 
   const z = rig.case.d / 2 + DESK_GAP

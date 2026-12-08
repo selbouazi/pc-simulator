@@ -28,6 +28,8 @@ interface AppState {
   builderStep: number
   /** Montaje provisional mientras se pasa el puntero por una pieza del catálogo (se ve en 3D sin elegirla). */
   previewBuild: Build | null
+  /** Fallo simulado desde el panel (id de FAULT_DEMOS), o null. */
+  faultDemo: string | null
   setProgress: (progress: number) => void
   setPc: (pc: PcId) => void
   togglePc: () => void
@@ -42,6 +44,7 @@ interface AppState {
   setBuilderOpen: (open: boolean) => void
   setBuilderStep: (step: number) => void
   setPreviewBuild: (build: Build | null) => void
+  setFaultDemo: (id: string | null) => void
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -59,6 +62,8 @@ export const useAppStore = create<AppState>((set) => ({
   builderOpen: false,
   builderStep: 0,
   previewBuild: null,
+  faultDemo: null,
+  setFaultDemo: (faultDemo) => set({ faultDemo }),
   setProgress: (progress) =>
     set((state) => {
       const sceneIndex = sceneAt(progress, SCENE_COUNT)
