@@ -16,8 +16,17 @@ export const EXPLODE: Record<PartId, Vec3> = {
   ventiladores: [14, 1, -10],
 }
 
-/** Separación actual de las piezas y entrada de la gráfica, compartidas en cada fotograma. */
-export const live = { explode: 0, gpuIn: 0 }
+/**
+ * Estado compartido en cada fotograma: separación de las piezas, entrada de la gráfica,
+ * anclajes y tamaño de la caja del montaje (para la cámara del montador) y cuándo se encajó cada pieza.
+ */
+export const live: {
+  explode: number
+  gpuIn: number
+  anchors: Record<PartId, Vec3> | null
+  caseSize: { w: number; h: number; d: number }
+  snapped: Partial<Record<PartId, number>>
+} = { explode: 0, gpuIn: 0, anchors: null, caseSize: { w: 21, h: 46, d: 45 }, snapped: {} }
 
 /**
  * Puente entre la escena 3D y las etiquetas HTML: la escena escribe aquí, en cada fotograma,

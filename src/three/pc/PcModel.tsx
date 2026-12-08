@@ -1,7 +1,7 @@
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import { Select } from '@react-three/postprocessing'
 import { easing } from 'maath'
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { BufferAttribute, BufferGeometry, LineBasicMaterial, Vector3, type Camera, type Group } from 'three'
 import { partOrder, parts, type PartId } from '../../data/parts'
 import { EXPLODE, cardElement, labelElements, live } from './layout'
@@ -9,7 +9,9 @@ import { scenes } from '../../data/scenes'
 import { useReducedMotion } from '../../hooks/useReducedMotion'
 import { useAppStore } from '../../store/useAppStore'
 import { scrollToScene } from '../../timeline/scrollTimeline'
+import type { Build } from '../../catalog/types.ts'
 import type { Vec3 } from '../../types'
+import { steps } from '../../ui/builder/steps'
 import { simClock } from '../simClock'
 import { GpuCable, MainboardCables } from './Cables'
 import { Case } from './Case'
@@ -27,6 +29,41 @@ import { RigContext, useRig } from './rigContext'
 
 const sceneIndex = (id: string) => scenes.findIndex((scene) => scene.id === id)
 
+/** Paso del montador en el que aparece cada pieza: las de pasos posteriores aún no están montadas. */
+const STEP_OF: Record<PartId, number> = {
+  ...(Object.fromEntries(steps.flatMap((step, i) => (step.part ? [[step.part, i]] : []))) as Record<PartId, number>),
+  // La placa está desde el principio (la CPU va sobre ella) y los ventiladores vienen con la caja.
+  placa: 0,
+  ventiladores: steps.findIndex((step) => step.key === 'case'),
+}
+
+/** Qué pieza cambia con cada dato del montaje (para que encaje con un «clic» al elegirla). */
+const CHANGED: [PartId, (a: Build, b: Build) => boolean][] = [
+  ['cpu', (a, b) => a.cpu !== b.cpu],
+  ['placa', (a, b) => a.motherboard !== b.motherboard],
+  ['ram', (a, b) => a.ram !== b.ram],
+  ['disipador', (a, b) => a.cooler !== b.cooler],
+  ['ssd', (a, b) => a.ssds.join() !== b.ssds.join()],
+  // Al poner o quitar la gráfica ya entra o sale deslizándose.
+  ['gpu', (a, b) => a.gpu !== b.gpu && a.gpu !== null && b.gpu !== null],
+  ['fuente', (a, b) => a.psu !== b.psu],
+  ['ventiladores', (a, b) => a.fans.map((f) => f.fan).join() !== b.fans.map((f) => f.fan).join()],
+]
+
+/** Duración del encaje (ms) y cuánto se separa la pieza antes de caer en su sitio (fracción del despiece). */
+const SNAP_MS = 650
+const SNAP_LIFT = 0.4
+const backOut = (t: number) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2
+
+/** Separación extra de una pieza que se acaba de elegir: sale un poco y vuelve a su sitio pasándose un pelo. */
+function snapAmount(id: PartId, now: number) {
+  const start = live.snapped[id]
+  if (start === undefined) return 0
+  const t = (now - start) / SNAP_MS
+  if (t >= 1) return 0
+  return SNAP_LIFT * (1 - backOut(t))
+}
+
 
 const lineMaterial = new LineBasicMaterial({ color: '#cbd5e1', transparent: true, opacity: 0.4, depthWrite: false })
 
@@ -39,12 +76,17 @@ function Interactive({ id, highlighted, children }: { id: PartId; highlighted: b
   const info = parts[id]
 
   useFrame(() => {
-    const e = live.explode
-    group.current?.position.set(offset[0] * e, offset[1] * e, offset[2] * e)
+    if (!group.current) return
+    const { builderOpen, builderStep } = useAppStore.getState()
+    group.current.visible = !builderOpen || STEP_OF[id] <= builderStep
+    const e = live.explode + snapAmount(id, performance.now())
+    group.current.position.set(offset[0] * e, offset[1] * e, offset[2] * e)
   })
 
   const interactiveNow = () => {
-    const { index } = phaseAt(useAppStore.getState().progress, true)
+    const { progress, builderOpen } = useAppStore.getState()
+    if (builderOpen) return false
+    const { index } = phaseAt(progress, true)
     return index === SCENE.vistaGeneral || index === SCENE.despiece
   }
 
@@ -122,7 +164,7 @@ function projectLabels(camera: Camera, size: { width: number; height: number }, 
   }
   for (const [id, { root, analogy }] of labelElements) {
     const inFront = place(id, root)
-    const visible = inFront && labelsShown(phase, partOrder.indexOf(id)) && (id !== 'gpu' || live.gpuIn > 0.5)
+    const visible = inFront && !useAppStore.getState().builderOpen && labelsShown(phase, partOrder.indexOf(id)) && (id !== 'gpu' || live.gpuIn > 0.5)
     root.dataset.visible = visible ? 'true' : 'false'
     analogy.style.display = phase.index === SCENE.despiece ? 'inline' : 'none'
   }
@@ -133,8 +175,26 @@ function projectLabels(camera: Camera, size: { width: number; height: number }, 
 /** El PC que ha montado el visitante: caja, piezas interactivas, despiece y entrada o salida de la gráfica. */
 export function PcModel() {
   const reducedMotion = useReducedMotion()
-  const build = useAppStore((state) => state.build)
+  // Mientras se prueba una pieza en el montador se ve el montaje provisional.
+  const committed = useAppStore((state) => state.build)
+  const preview = useAppStore((state) => state.previewBuild)
+  const build = preview ?? committed
   const rig = useMemo(() => computeRig(build), [build])
+  const previous = useRef(committed)
+
+  // Al elegir una pieza en el montador, encaja en su sitio con un «clic».
+  useEffect(() => {
+    const before = previous.current
+    previous.current = committed
+    if (!useAppStore.getState().builderOpen) return
+    const now = performance.now()
+    for (const [id, changed] of CHANGED) if (changed(before, committed)) live.snapped[id] = now
+  }, [committed])
+
+  useEffect(() => {
+    live.anchors = rig.anchors
+    live.caseSize = { w: rig.case.w, h: rig.case.h, d: rig.case.d }
+  }, [rig])
   const hasGpu = rig.gpu !== null
   const root = useRef<Group>(null)
   const gpuSlot = useRef<Group>(null)
@@ -144,8 +204,9 @@ export function PcModel() {
   const roles = useMemo(() => partOrder.filter((id) => id !== 'placa' && (hasGpu || id !== 'gpu')), [hasGpu])
 
   useFrame((state, delta) => {
-    const phase = phaseAt(useAppStore.getState().progress, reducedMotion)
-    live.explode = explodeAmount(phase)
+    const { progress, builderOpen, builderStep } = useAppStore.getState()
+    const phase = phaseAt(progress, reducedMotion)
+    live.explode = builderOpen ? 0 : explodeAmount(phase)
 
     // Con gráfica dedicada, la tarjeta entra deslizándose en su ranura; sin ella, sale.
     const target = hasGpu ? 1 : 0
@@ -156,13 +217,16 @@ export function PcModel() {
       gpuSlot.current.visible = g > 0.01
       gpuSlot.current.position.set((1 - g) * 26, (1 - g) * 4, 0)
     }
-    if (cables.current) cables.current.visible = live.explode < 0.01
-    if (gpuCable.current) gpuCable.current.visible = live.explode < 0.01 && g > 0.97
+    // Los cables llegan con la fuente.
+    const wired = !builderOpen || builderStep >= STEP_OF.fuente
+    if (cables.current) cables.current.visible = live.explode < 0.01 && wired
+    if (gpuCable.current) gpuCable.current.visible = live.explode < 0.01 && g > 0.97 && wired
 
     // Portada: la torre se balancea despacio mientras la cámara la contempla.
-    if (root.current) root.current.rotation.y = reducedMotion ? 0 : introWeight(phase) * 0.45 * Math.sin(simClock.time * 0.3)
+    if (root.current) root.current.rotation.y = reducedMotion || builderOpen ? 0 : introWeight(phase) * 0.45 * Math.sin(simClock.time * 0.3)
 
-    const next = roleHighlight(phase, roles)
+    // En el montador se resalta la pieza del paso; en el recorrido, la que toca explicar.
+    const next = builderOpen ? steps[builderStep].part : roleHighlight(phase, roles)
     if (next !== highlight) setHighlight(next)
 
     projectLabels(state.camera, state.size, phase, rig.anchors)

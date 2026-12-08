@@ -3,6 +3,8 @@ import { easing } from 'maath'
 import { useEffect, useMemo, useRef } from 'react'
 import { PerspectiveCamera, Vector3 } from 'three'
 import { scenes } from '../data/scenes'
+import { BUILDER_LAYOUT, steps } from '../ui/builder/steps'
+import { builderShot } from './builderShots'
 import { useAppStore } from '../store/useAppStore'
 import { sampleShot, sceneAt, type ShotSample } from '../timeline/timeline'
 import { simClock, speedFactor } from './simClock'
@@ -30,6 +32,8 @@ export function CameraRig({ reducedMotion }: { reducedMotion: boolean }) {
   const drag = useRef({ active: false, x: 0, y: 0, yaw: 0, pitch: 0, outside: true })
   const smoothLook = useRef(new Vector3())
   const initialised = useRef(false)
+  const builderSample = useRef<ShotSample>({ position: [0, 0, 0], target: [0, 0, 0], fov: 35, transition: 0 })
+  const lastStep = useRef(-1)
 
   useEffect(() => {
     const el = gl.domElement
@@ -67,14 +71,22 @@ export function CameraRig({ reducedMotion }: { reducedMotion: boolean }) {
 
   useFrame((state, rawDelta) => {
     const delta = Math.min(rawDelta, 0.1)
-    const { progress, paused, speed } = useAppStore.getState()
+    const { progress, paused, speed, builderOpen, builderStep } = useAppStore.getState()
     if (!paused) simClock.time += delta * speedFactor[speed]
 
-    const shot = sampleShot(progress, shots, sample.current, reducedMotion)
+    // En el montador, la cámara mira la pieza del paso; si no, sigue el recorrido.
+    const shot = builderOpen ? builderShot(steps[builderStep].part, builderSample.current) : sampleShot(progress, shots, sample.current, reducedMotion)
 
-    // Al soltar, la cámara vuelve sola al plano de la escena; en la portada se queda donde la dejes.
+    // Al soltar, la cámara vuelve sola al plano de la escena; en la portada y en el montador se queda donde la dejes.
     const d = drag.current
-    const outside = sceneAt(progress, shots.length) === 0
+    const step = builderOpen ? builderStep : -1
+    if (step !== lastStep.current) {
+      // Cada paso empieza de frente.
+      lastStep.current = step
+      d.yaw = 0
+      d.pitch = 0
+    }
+    const outside = builderOpen || sceneAt(progress, shots.length) === 0
     if (d.outside && !outside) d.yaw = Math.atan2(Math.sin(d.yaw), Math.cos(d.yaw))
     d.outside = outside
     if (!d.active && !outside) {
@@ -101,6 +113,16 @@ export function CameraRig({ reducedMotion }: { reducedMotion: boolean }) {
       easing.damp(cam, 'fov', shot.fov, 0.22, delta)
     }
     cam.lookAt(smoothLook.current)
+
+    // Con el montador abierto, el centro de la imagen se lleva al hueco que dejan los paneles.
+    const { width, height } = state.size
+    if (builderOpen) {
+      const L = BUILDER_LAYOUT
+      const wide = width >= L.breakpoint
+      const x = wide ? (L.right - L.left) / 2 : 0
+      const y = wide ? (L.bottom - L.top) / 2 : height * 0.22
+      cam.setViewOffset(width, height, x, y, width, height)
+    } else if (cam.view?.enabled) cam.clearViewOffset()
     cam.updateProjectionMatrix()
   })
 
