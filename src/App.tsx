@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { SCENE_COUNT } from './data/scenes'
 import { useKeyboardNav } from './hooks/useKeyboardNav'
 import { useReducedMotion } from './hooks/useReducedMotion'
+import { useAppStore } from './store/useAppStore'
 import { createScrollTimeline } from './timeline/scrollTimeline'
 import { FadeOnSceneChange } from './ui/FadeOnSceneChange'
 import { InfoPanel } from './ui/InfoPanel'
@@ -27,6 +28,7 @@ export default function App() {
   const track = useRef<HTMLDivElement>(null)
   const reducedMotion = useReducedMotion()
   const [webgl2] = useState(supportsWebGL2)
+  const builderOpen = useAppStore((state) => state.builderOpen)
   useKeyboardNav(reducedMotion)
 
   useEffect(() => {
@@ -51,11 +53,16 @@ export default function App() {
         <NoWebGL />
       )}
 
-      <ProgressBar />
-      <TopBar />
-      <SceneNav />
-      <InfoPanel />
-      <ScrollHint />
+      {/* Con el montador abierto, el recorrido se aparta y el PC ocupa el centro. */}
+      {!builderOpen && (
+        <>
+          <ProgressBar />
+          <TopBar />
+          <SceneNav />
+          <InfoPanel />
+          <ScrollHint />
+        </>
+      )}
       <FadeOnSceneChange />
       <Builder />
 
