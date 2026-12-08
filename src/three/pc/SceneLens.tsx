@@ -128,14 +128,18 @@ export function SceneLens() {
     const cam = camera as PerspectiveCamera
     const viewH = 2 * DEPTH * Math.tan(((cam.fov ?? 40) * Math.PI) / 360)
     const viewW = viewH * (size.width / size.height)
-    const h = viewH * layout.height
-    const w = h * (layout.canvas.w / layout.canvas.h)
+    const ratio = layout.canvas.w / layout.canvas.h
+    // En una pantalla estrecha (móvil en vertical) la lupa va arriba, a lo ancho, encima de la tarjeta de texto.
+    const narrow = viewW < viewH * 0.9
+    const h = narrow ? Math.min((viewW * 0.94) / ratio, viewH * 0.47) : viewH * layout.height
+    const w = h * ratio
     m.scale.set(w, h, 1)
     cam.getWorldDirection(forward)
     right.setFromMatrixColumn(cam.matrixWorld, 0)
     up.setFromMatrixColumn(cam.matrixWorld, 1)
-    const x = -viewW / 2 + viewH * MARGIN + w / 2
-    const y = (layout.place === 'left' ? -viewH * 0.04 : -viewH / 2 + viewH * 0.06 + h / 2) + (1 - o) * -viewH * 0.03
+    const x = narrow ? 0 : -viewW / 2 + viewH * MARGIN + w / 2
+    const base = narrow ? viewH / 2 - viewH * 0.215 - h / 2 : layout.place === 'left' ? -viewH * 0.04 : -viewH / 2 + viewH * 0.06 + h / 2
+    const y = base + (1 - o) * -viewH * 0.03
     m.position.copy(cam.position).addScaledVector(forward, DEPTH).addScaledVector(right, x).addScaledVector(up, y)
     m.quaternion.copy(cam.quaternion)
   })

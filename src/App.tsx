@@ -5,13 +5,17 @@ import { useReducedMotion } from './hooks/useReducedMotion'
 import { useAppStore } from './store/useAppStore'
 import { createScrollTimeline } from './timeline/scrollTimeline'
 import { FadeOnSceneChange } from './ui/FadeOnSceneChange'
+import { Credits } from './ui/Credits'
 import { InfoPanel } from './ui/InfoPanel'
+import { SoundEngine } from './audio/SoundEngine'
+import { LoadingScreen } from './ui/LoadingScreen'
 import { ProgressBar, SceneNav } from './ui/SceneNav'
 import { ScrollHint } from './ui/ScrollHint'
 import { TopBar } from './ui/TopBar'
-import { Builder } from './ui/builder/Builder'
 
 const Experience = lazy(() => import('./three/Experience'))
+/** El montador solo se descarga cuando alguien lo abre. */
+const Builder = lazy(() => import('./ui/builder/Builder').then((module) => ({ default: module.Builder })))
 
 /** Altura de scroll de cada escena, en alturas de pantalla. */
 const SCREENS_PER_SCENE = 1.4
@@ -46,9 +50,12 @@ export default function App() {
       </a>
 
       {webgl2 ? (
-        <Suspense fallback={<LoadingScreen />}>
-          <Experience />
-        </Suspense>
+        <>
+          <Suspense fallback={null}>
+            <Experience />
+          </Suspense>
+          <LoadingScreen />
+        </>
       ) : (
         <NoWebGL />
       )}
@@ -64,19 +71,17 @@ export default function App() {
         </>
       )}
       <FadeOnSceneChange />
-      <Builder />
+      {builderOpen && (
+        <Suspense fallback={null}>
+          <Builder />
+        </Suspense>
+      )}
+      <Credits />
+      <SoundEngine />
 
       {/* Pista de scroll: su altura define la línea de tiempo global. */}
       <div ref={track} style={{ height: `${SCENE_COUNT * SCREENS_PER_SCENE * 100}vh` }} aria-hidden="true" />
     </>
-  )
-}
-
-function LoadingScreen() {
-  return (
-    <output className="fixed inset-0 grid place-items-center bg-ink-950">
-      <p className="text-sm text-ink-200">Preparando la escena 3D…</p>
-    </output>
   )
 }
 

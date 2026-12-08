@@ -30,6 +30,10 @@ interface AppState {
   previewBuild: Build | null
   /** Fallo simulado desde el panel (id de FAULT_DEMOS), o null. */
   faultDemo: string | null
+  /** La escena 3D ya ha pintado sus primeros fotogramas (se quita la pantalla de carga). */
+  ready: boolean
+  /** Ventana de créditos abierta. */
+  creditsOpen: boolean
   setProgress: (progress: number) => void
   setPc: (pc: PcId) => void
   togglePc: () => void
@@ -45,6 +49,8 @@ interface AppState {
   setBuilderStep: (step: number) => void
   setPreviewBuild: (build: Build | null) => void
   setFaultDemo: (id: string | null) => void
+  setReady: () => void
+  setCreditsOpen: (open: boolean) => void
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -63,7 +69,11 @@ export const useAppStore = create<AppState>((set) => ({
   builderStep: 0,
   previewBuild: null,
   faultDemo: null,
+  ready: false,
+  creditsOpen: false,
   setFaultDemo: (faultDemo) => set({ faultDemo }),
+  setReady: () => set({ ready: true }),
+  setCreditsOpen: (creditsOpen) => set({ creditsOpen }),
   setProgress: (progress) =>
     set((state) => {
       const sceneIndex = sceneAt(progress, SCENE_COUNT)

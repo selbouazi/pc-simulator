@@ -1,7 +1,7 @@
 import { PerformanceMonitor, useProgress } from '@react-three/drei'
-import { Canvas } from '@react-three/fiber'
+import { Canvas, useFrame } from '@react-three/fiber'
 import { Bloom, EffectComposer, Outline, Selection, Vignette } from '@react-three/postprocessing'
-import { Suspense, useState } from 'react'
+import { Suspense, useRef, useState } from 'react'
 import { ACESFilmicToneMapping } from 'three'
 import { useReducedMotion } from '../hooks/useReducedMotion'
 import { useAppStore } from '../store/useAppStore'
@@ -46,6 +46,7 @@ export default function Experience() {
             <Studio />
             <PcModel />
             <IntroAtmosphere />
+            <FirstFrames />
           </Suspense>
           {effects && (
             <EffectComposer multisampling={4} autoClear={false}>
@@ -60,6 +61,16 @@ export default function Experience() {
       <AssetLoader />
     </div>
   )
+}
+
+/** Avisa cuando ya se han pintado unos fotogramas con todo montado (los sombreadores ya están compilados). */
+function FirstFrames() {
+  const frames = useRef(0)
+  useFrame(() => {
+    frames.current += 1
+    if (frames.current === 4) useAppStore.getState().setReady()
+  })
+  return null
 }
 
 /** Pantalla de carga con el progreso real de los modelos y texturas. */
