@@ -5,6 +5,8 @@ import { SCENE_COUNT, scenes } from '../data/scenes'
 import { useReducedMotion } from '../hooks/useReducedMotion'
 import { useAppStore } from '../store/useAppStore'
 import { programStart } from '../three/pc/programSequence'
+import { heat, type Load } from '../three/pc/thermal'
+import { gate } from '../three/pc/transistorDiagram'
 import { simClock } from '../three/simClock'
 import { scrollToScene } from '../timeline/scrollTimeline'
 import type { SceneDef } from '../types'
@@ -30,13 +32,26 @@ function PanelContent({ scene, index }: { scene: SceneDef; index: number }) {
   const swipe = useRef<number | null>(null)
   const other = pc === 'A' ? 'B' : 'A'
 
+  // Botones que se quedan pulsados: la carga elegida en la escena del calor y la tensión en la puerta del transistor.
+  const [load, setLoad] = useState<Load>(heat.load)
+  const [gateOn, setGateOn] = useState(gate.on)
+
   const runAction = (id: string) => {
     if (id === 'volver-a-empezar') scrollToScene(0, !reducedMotion)
     if (id === 'cambiar-pc') togglePc()
     // Vuelve a empezar el guion desde el doble clic.
     if (id === 'abrir-programa') programStart.at = simClock.time
+    if (id.startsWith('carga-')) {
+      heat.load = id.slice('carga-'.length) as Load
+      setLoad(heat.load)
+    }
+    if (id === 'aplicar-tension') {
+      gate.on = !gate.on
+      gate.at = simClock.time
+      setGateOn(gate.on)
+    }
   }
-  const available = (id: string) => id === 'volver-a-empezar' || id === 'cambiar-pc' || id === 'abrir-programa'
+  const pressed = (id: string) => (id.startsWith('carga-') ? id === `carga-${load}` : id === 'aplicar-tension' ? gateOn : undefined)
 
   return (
     <aside
@@ -113,12 +128,11 @@ function PanelContent({ scene, index }: { scene: SceneDef; index: number }) {
               <button
                 key={action.id}
                 type="button"
-                disabled={!available(action.id)}
+                aria-pressed={pressed(action.id)}
                 onClick={() => runAction(action.id)}
-                title={available(action.id) ? undefined : 'Disponible en una fase posterior'}
-                className="rounded-lg bg-ink-700 px-3 py-1.5 text-xs font-semibold ring-1 ring-white/10 enabled:hover:bg-ink-600 disabled:cursor-not-allowed disabled:opacity-45"
+                className="rounded-lg bg-ink-700 px-3 py-1.5 text-xs font-semibold ring-1 ring-white/10 hover:bg-ink-600 aria-pressed:bg-cyan-400 aria-pressed:text-ink-950 aria-pressed:ring-cyan-300"
               >
-                {action.label}
+                {action.id === 'aplicar-tension' && gateOn ? 'Quitar tensión' : action.label}
               </button>
             ))}
           </div>

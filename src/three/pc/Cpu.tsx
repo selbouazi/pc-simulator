@@ -18,7 +18,7 @@ import { useRig } from './rigContext'
 import { createLabel } from './textures'
 
 /** Escenas en las que la tapa se aparta para ver el chip por dentro. */
-const OPEN_SCENES: Record<string, DiagramMode> = { cpu: 'chip', nucleo: 'nucleo' }
+const OPEN_SCENES: Record<string, DiagramMode> = { cpu: 'chip', nucleo: 'nucleo', transistor: 'chip' }
 /** Hacia dónde se aparta la tapa: sube por la placa y se separa de ella. */
 const LID = { dv: 5.5, dh: 2.5 }
 /** Tamaño del esquema del chip sobre el sustrato (misma proporción que el lienzo). */

@@ -202,7 +202,7 @@ export const scenes: SceneDef[] = [
       A: 'Consumo bajo: basta con el disipador de la CPU y un ventilador de caja.',
       B: 'La tarjeta gráfica puede consumir más de 200 W ella sola: hacen falta más ventiladores.',
     },
-    camera: { position: [142, 46, 52], target: [0, 24, 26], fov: 38, focus: 'torre' },
+    camera: { position: [150, 36, 36], target: [0, 17, 12], fov: 38, focus: 'torre' },
     components: ['torre', 'cpu', 'gpu', 'fuente', 'ventiladores'],
     animations: ['mapa-termico', 'flujo-aire'],
     actions: [
