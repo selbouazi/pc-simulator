@@ -1,3 +1,6 @@
+import type { Pattern } from './cases/chassisMaterials'
+import type { ShroudSpec } from './cases/Shell'
+
 /**
  * Aspecto de cada modelo del catálogo, sacado de fotos de las piezas reales: colores, forma de las cubiertas,
  * tipo de frontal, luces… Los modelos 3D combinan estas fichas con las medidas del esqueleto (rig.ts),
@@ -96,6 +99,20 @@ export interface CaseLook {
   shroud: false | { gap: number }
   /** Dónde va la fuente; si no se indica, abajo y detrás, tumbada. */
   psuSpot?: PsuSpot
+  /** Detalles del chasis en las cajas sin modelo propio: forma de su cubierta y rejilla del techo. */
+  chassis?: CaseChassis
+}
+
+/** Lo que distingue el chasis de cada caja dibujada con el modelo genérico (ver GenericCase). */
+export interface CaseChassis {
+  /** Cubierta de la fuente: hueco delante, pasacables, rejillas, pared delantera. */
+  shroud?: ShroudSpec
+  /** Rejilla del techo o techo liso (Define 7, Node 304, Torrent). */
+  top?: Pattern | 'liso'
+  /** Franja de chapa bajo el cristal, a la altura de la cubierta, con o sin rejilla. */
+  band?: Pattern | 'liso'
+  /** Pasacables de la bandeja con goma. */
+  rubberGrommets?: boolean
 }
 
 /**
@@ -132,30 +149,30 @@ export const caseLooks: Record<string, CaseLook> = {
   'case-10': { body: '#121315', front: 'malla-triangular', frontColor: '#1b1d20', side: 'cristal', feet: 'tiras', cableCover: true, topGap: 7.5, shroud: { gap: 3 } },
   // Ampliación del catálogo
   // Node 304: cubo de aluminio cepillado con frontal liso y ranuras a los lados.
-  'case-11': { body: '#1b1c1e', front: 'perforado', frontColor: '#202124', side: 'chapa-ventilada', feet: 'tiras', topGap: 2, shroud: false, psuSpot: 'arriba-delante' },
+  'case-11': { body: '#1b1c1e', front: 'perforado', frontColor: '#202124', side: 'chapa-ventilada', feet: 'tiras', topGap: 2, shroud: false, psuSpot: 'arriba-delante', chassis: { top: 'liso' } },
   // Core V1: cubo con un ventilador de 200 mm tras la rejilla frontal.
-  'case-12': { body: '#161719', front: 'perforado', frontColor: '#1b1c1f', side: 'cristal', feet: 'tiras', topGap: 2, shroud: false, psuSpot: 'abajo-de-lado' },
-  'case-13': { body: '#e8eaed', front: 'perforado', frontColor: '#dfe2e6', side: 'cristal', feet: 'tiras', topGap: 2.5, shroud: { gap: 1.2 } },
-  'case-14': { body: '#141517', front: 'malla-fina', frontColor: '#1d1f22', side: 'cristal', feet: 'tiras', light: { color: '#a78bfa', where: 'canto' }, topGap: 2.5, shroud: { gap: 1 } },
-  'case-15': { body: '#d9dce0', front: 'malla-fina', frontColor: '#cfd3d8', side: 'cristal', feet: 'patas', topGap: 2.8, shroud: false, psuSpot: 'delante-vertical' },
-  'case-16': { body: '#141517', front: 'perforado', frontColor: '#1a1b1e', side: 'cristal', feet: 'tiras', light: { color: '#f472b6', where: 'canto' }, topGap: 3.5, shroud: { gap: 1.2 } },
+  'case-12': { body: '#161719', front: 'perforado', frontColor: '#1b1c1f', side: 'cristal', feet: 'tiras', topGap: 2, shroud: false, psuSpot: 'abajo-de-lado', chassis: { top: 'redondos' } },
+  'case-13': { body: '#e8eaed', front: 'perforado', frontColor: '#dfe2e6', side: 'cristal', feet: 'tiras', topGap: 2.5, shroud: { gap: 1.2 }, chassis: { top: 'redondos', shroud: { frontCut: 0, frontWall: 'liso', vent: 'redondos', cutouts: [{ x: 3, at: 0.35, w: 3, l: 4 }, { x: 3, at: 0.7, w: 3, l: 4 }] } } },
+  'case-14': { body: '#141517', front: 'malla-fina', frontColor: '#1d1f22', side: 'cristal', feet: 'tiras', light: { color: '#a78bfa', where: 'canto' }, topGap: 2.5, shroud: { gap: 1 }, chassis: { top: 'fina', shroud: { frontCut: 0, frontWall: 'fina', sideVent: true, cutouts: [{ x: 3.2, at: 0.5, w: 4, l: 2.4 }] } } },
+  'case-15': { body: '#d9dce0', front: 'malla-fina', frontColor: '#cfd3d8', side: 'cristal', feet: 'patas', topGap: 2.8, shroud: false, psuSpot: 'delante-vertical', chassis: { top: 'fina' } },
+  'case-16': { body: '#141517', front: 'perforado', frontColor: '#1a1b1e', side: 'cristal', feet: 'tiras', light: { color: '#f472b6', where: 'canto' }, topGap: 3.5, shroud: { gap: 1.2 }, chassis: { top: 'hexagonos', rubberGrommets: true, shroud: { frontCut: 0, frontWall: 'hexagonos', vent: 'hexagonos', cutouts: [{ x: 3, at: 0.3, w: 4.4, l: 2.6, rubber: true }, { x: 3, at: 0.65, w: 4.4, l: 2.6, rubber: true }] } } },
   // Torrent: frontal en Y con dos ventiladores de 180 mm.
-  'case-17': { body: '#121315', front: 'malla-facetada', frontColor: '#1c1e21', side: 'cristal', feet: 'tiras', topGap: 12.5, shroud: { gap: 1.6 }, psuSpot: 'arriba-detras' },
+  'case-17': { body: '#121315', front: 'malla-facetada', frontColor: '#1c1e21', side: 'cristal', feet: 'tiras', topGap: 12.5, shroud: { gap: 1.6 }, psuSpot: 'arriba-detras', chassis: { top: 'liso' } },
   // O11 Dynamic EVO: cristal delante y al lado, sin cubierta de fuente (va en la cámara de atrás).
-  'case-18': { body: '#e5e7eb', front: 'perforado', frontColor: '#e5e7eb', side: 'cristal', feet: 'tiras', topGap: 3.5, shroud: false, psuSpot: 'camara-trasera' },
-  'case-19': { body: '#131416', front: 'perforado', frontColor: '#18191c', side: 'cristal', feet: 'tiras', cableCover: true, topGap: 6, shroud: { gap: 1.6 } },
-  'case-20': { body: '#ececee', front: 'perforado', frontColor: '#e3e5e8', side: 'cristal', feet: 'tiras', shroudVents: true, topGap: 4, shroud: { gap: 1.6 } },
-  'case-21': { body: '#111214', front: 'perforado', frontColor: '#151618', side: 'cristal', feet: 'tiras', topGap: 4, shroud: false, psuSpot: 'camara-trasera' },
-  'case-22': { body: '#151618', front: 'malla-triangular', frontColor: '#1d1f22', side: 'cristal', feet: 'tiras', topGap: 4, shroud: { gap: 1.2 } },
-  'case-23': { body: '#eceef0', front: 'malla-triangular', frontColor: '#e2e4e7', side: 'cristal', feet: 'tiras', cableCover: true, topGap: 5.5, shroud: { gap: 1.6 } },
-  'case-24': { body: '#141517', front: 'malla-fina', frontColor: '#202226', side: 'cristal', feet: 'tiras', light: { color: '#38bdf8', where: 'canto' }, topGap: 5, shroud: { gap: 1 } },
-  'case-25': { body: '#141516', front: 'malla-fina', frontColor: '#1c1d1f', side: 'cristal', feet: 'tiras', light: { color: '#f0f4ff', where: 'centro' }, topGap: 5, shroud: { gap: 1.4 } },
-  'case-26': { body: '#121315', front: 'perforado', frontColor: '#17181b', side: 'cristal', feet: 'tiras', topGap: 4, shroud: { gap: 1.4 } },
-  'case-27': { body: '#f1f2f4', front: 'perforado', frontColor: '#e9ebee', side: 'cristal', feet: 'tiras', topGap: 3, shroud: false, psuSpot: 'camara-trasera' },
+  'case-18': { body: '#e5e7eb', front: 'perforado', frontColor: '#e5e7eb', side: 'cristal', feet: 'tiras', topGap: 3.5, shroud: false, psuSpot: 'camara-trasera', chassis: { top: 'fina' } },
+  'case-19': { body: '#131416', front: 'perforado', frontColor: '#18191c', side: 'cristal', feet: 'tiras', cableCover: true, topGap: 6, shroud: { gap: 1.6 }, chassis: { top: 'fina', rubberGrommets: true, band: 'fina', shroud: { frontCut: 0, frontWall: 'fina', vent: 'fina', sideVent: true, cutouts: [{ x: 3.4, at: 0.25, w: 4.6, l: 2.2, rubber: true }] } } },
+  'case-20': { body: '#ececee', front: 'perforado', frontColor: '#e3e5e8', side: 'cristal', feet: 'tiras', shroudVents: true, topGap: 4, shroud: { gap: 1.6 }, chassis: { top: 'redondos', shroud: { frontCut: 13, frontWall: 'abierta', vent: 'redondos', cutouts: [{ x: 3.2, at: 0.35, w: 3.2, l: 4.5 }, { x: 3.2, at: 0.7, w: 3.2, l: 4.5 }] } } },
+  'case-21': { body: '#111214', front: 'perforado', frontColor: '#151618', side: 'cristal', feet: 'tiras', topGap: 4, shroud: false, psuSpot: 'camara-trasera', chassis: { top: 'redondos' } },
+  'case-22': { body: '#151618', front: 'malla-triangular', frontColor: '#1d1f22', side: 'cristal', feet: 'tiras', topGap: 4, shroud: { gap: 1.2 }, chassis: { top: 'triangulos', shroud: { frontCut: 0, frontWall: 'liso', cutouts: [{ x: 3.4, at: 0.2, w: 5, l: 2.2 }, { x: 3.4, at: 0.55, w: 5, l: 2.2 }] } } },
+  'case-23': { body: '#eceef0', front: 'malla-triangular', frontColor: '#e2e4e7', side: 'cristal', feet: 'tiras', cableCover: true, topGap: 5.5, shroud: { gap: 1.6 }, chassis: { top: 'triangulos', rubberGrommets: true, shroud: { frontCut: 0, frontWall: 'liso', cutouts: [{ x: 3.4, at: 0.15, w: 4, l: 2.4, rubber: true }, { x: 3.4, at: 0.45, w: 4, l: 2.4, rubber: true }, { x: 3.4, at: 0.75, w: 4, l: 2.4, rubber: true }] } } },
+  'case-24': { body: '#141517', front: 'malla-fina', frontColor: '#202226', side: 'cristal', feet: 'tiras', light: { color: '#38bdf8', where: 'canto' }, topGap: 5, shroud: { gap: 1 }, chassis: { top: 'fina', band: 'liso', shroud: { frontCut: 12, frontWall: 'abierta', vent: 'fina', cutouts: [{ x: 3, at: 0.4, w: 4, l: 2.4 }] } } },
+  'case-25': { body: '#141516', front: 'malla-fina', frontColor: '#1c1d1f', side: 'cristal', feet: 'tiras', light: { color: '#f0f4ff', where: 'centro' }, topGap: 5, shroud: { gap: 1.4 }, chassis: { top: 'ranuras', rubberGrommets: true, shroud: { frontCut: 0, frontWall: 'ranuras', vent: 'ranuras', sideVent: true, cutouts: [{ x: 3.4, at: 0.35, w: 4.4, l: 2.4, rubber: true }] } } },
+  'case-26': { body: '#121315', front: 'perforado', frontColor: '#17181b', side: 'cristal', feet: 'tiras', topGap: 4, shroud: { gap: 1.4 }, chassis: { top: 'hexagonos', shroud: { frontCut: 0, frontWall: 'hexagonos', sideVent: true, cutouts: [{ x: 3.2, at: 0.3, w: 4.4, l: 2.4 }] } } },
+  'case-27': { body: '#f1f2f4', front: 'perforado', frontColor: '#e9ebee', side: 'cristal', feet: 'tiras', topGap: 3, shroud: false, psuSpot: 'camara-trasera', chassis: { top: 'redondos' } },
   // Define 7 XL y Define 7: frontal liso de aluminio y paneles con espuma para que no suenen.
-  'case-28': { body: '#18191b', front: 'perforado', frontColor: '#202124', side: 'cristal', feet: 'tiras', cableCover: true, topGap: 7, shroud: { gap: 2.4 } },
-  'case-29': { body: '#18191b', front: 'perforado', frontColor: '#202124', side: 'cristal', feet: 'tiras', cableCover: true, topGap: 5, shroud: { gap: 1.6 } },
-  'case-30': { body: '#121315', front: 'perforado', frontColor: '#121315', side: 'cristal', feet: 'tiras', topGap: 4, shroud: false, psuSpot: 'camara-trasera' },
+  'case-28': { body: '#18191b', front: 'perforado', frontColor: '#202124', side: 'cristal', feet: 'tiras', cableCover: true, topGap: 7, shroud: { gap: 2.4 }, chassis: { top: 'liso', rubberGrommets: true, shroud: { frontCut: 0, frontWall: 'liso', cutouts: [{ x: 3.4, at: 0.2, w: 4.4, l: 2.4, rubber: true }, { x: 3.4, at: 0.5, w: 4.4, l: 2.4, rubber: true }, { x: 3.4, at: 0.8, w: 4.4, l: 2.4, rubber: true }] } } },
+  'case-29': { body: '#18191b', front: 'perforado', frontColor: '#202124', side: 'cristal', feet: 'tiras', cableCover: true, topGap: 5, shroud: { gap: 1.6 }, chassis: { top: 'liso', rubberGrommets: true, shroud: { frontCut: 0, frontWall: 'liso', cutouts: [{ x: 3.4, at: 0.25, w: 4.4, l: 2.4, rubber: true }, { x: 3.4, at: 0.6, w: 4.4, l: 2.4, rubber: true }] } } },
+  'case-30': { body: '#121315', front: 'perforado', frontColor: '#121315', side: 'cristal', feet: 'tiras', topGap: 4, shroud: false, psuSpot: 'camara-trasera', chassis: { top: 'fina' } },
 }
 
 // ---------------------------------------------------------------- gráficas
