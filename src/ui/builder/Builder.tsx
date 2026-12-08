@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { checkBuild, severityLabel, type Severity } from '../../catalog/compat.ts'
 import { presetNames } from '../../catalog/presets.ts'
+import { randomBuild } from '../../catalog/random.ts'
 import type { Build } from '../../catalog/types.ts'
 import { useAppStore } from '../../store/useAppStore'
 import { scrollToScene } from '../../timeline/scrollTimeline'
@@ -32,6 +33,7 @@ export function Builder() {
   const build = useAppStore((state) => state.build)
   const preset = useAppStore((state) => state.preset)
   const loadPreset = useAppStore((state) => state.loadPreset)
+  const setBuild = useAppStore((state) => state.setBuild)
   const root = useRef<HTMLElement>(null)
   const report = useMemo(() => checkBuild(build), [build])
 
@@ -84,6 +86,14 @@ export function Builder() {
               {presetNames[pc].split(' · ')[0]}
             </button>
           ))}
+          <button
+            type="button"
+            onClick={() => setBuild(randomBuild())}
+            title="Elige al azar piezas que encajan entre sí"
+            className="rounded-lg bg-ink-800/90 px-2.5 py-1.5 text-xs font-semibold text-ink-200 ring-1 ring-white/10 hover:bg-ink-700"
+          >
+            🎲 PC aleatorio
+          </button>
           <button
             type="button"
             onClick={() => setOpen(false)}
