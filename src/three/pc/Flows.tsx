@@ -30,8 +30,8 @@ import { CPU_SPOT, type Rig } from './rig'
 import { useRig } from './rigContext'
 
 /**
- * Lo que viaja por dentro del PC en las escenas de la energía, el encendido y el arranque:
- * pulsos de cada tensión por los cables y las pistas, las señales del POST y los datos del SSD a la RAM.
+ * Lo que viaja por dentro del PC en las escenas de la energía, el encendido, el arranque, un programa y la memoria:
+ * pulsos de cada tensión por los cables y las pistas, las señales del POST y los datos entre el SSD, la CPU y la RAM.
  * Los colores son los de visual.ts, los mismos en toda la web.
  */
 
@@ -41,6 +41,8 @@ const SCENES = {
   post: sceneIndex('post'),
   arranque: sceneIndex('arranque'),
   programa: sceneIndex('abrir-programa'),
+  ram: sceneIndex('ram'),
+  ssd: sceneIndex('ssd'),
 }
 type FlowScene = keyof typeof SCENES
 
@@ -222,6 +224,14 @@ function buildFlows(rig: Rig) {
   flows.push({ scene: 'programa', step: PROGRAM_STEPS.imagen, path: line(...toOut, curve(videoCable), [-5.4, 27, deskZ]), color: C.datos, size: 0.85, count: 12, speed: 0 })
   if (gpu) halos.push({ scene: 'programa', position: v(anchors.gpu), color: C.datos, size: 8, from: PROGRAM_STEPS.imagen[0] + 0.3, until: PROGRAM_STEPS.imagen[1] + 0.6 })
 
+  // ── La RAM: datos que van y vienen sin parar entre la RAM y el controlador de memoria de la CPU ──
+  flows.push({ scene: 'ram', path: line(anchors.ram, ...trace(ramUV, cpuUV), cpuP), color: C.instrucciones, size: 0.3, count: 18, speed: 16 })
+  flows.push({ scene: 'ram', path: line(cpuP, ...trace(cpuUV, [ramUV[0] + 0.8, ramUV[1]]), anchors.ram), color: C.datos, size: 0.3, count: 18, speed: 16 })
+  halos.push({ scene: 'ram', position: v(anchors.ram), color: C.datos, size: 7, pulse: 1.1 })
+
+  // ── El SSD: los datos salen del SSD hacia la CPU ──
+  flows.push({ scene: 'ssd', path: line(...ssdToCpu, cpuP), color: C.datos, size: 0.2, count: 14, speed: 8 })
+
   // Cable de la pared: se ve desde la escena de la energía hasta el final.
   const powerCord = new CatmullRomCurve3([v(plug), new Vector3(plug[0], plug[1], -d / 2 - 3), new Vector3(plug[0], 0.6, -d / 2 - 6), v(wall)])
   for (const flow of flows) {
@@ -291,6 +301,8 @@ export function Flows() {
       post: off ? 0 : sceneWeight(phase, SCENES.post),
       arranque: off ? 0 : sceneWeight(phase, SCENES.arranque),
       programa: off ? 0 : sceneWeight(phase, SCENES.programa),
+      ram: off ? 0 : sceneWeight(phase, SCENES.ram),
+      ssd: off ? 0 : sceneWeight(phase, SCENES.ssd),
     }
     const wired = !off && phase.index >= SCENES.energia
     if (cordMesh.current) cordMesh.current.visible = wired

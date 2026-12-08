@@ -155,7 +155,7 @@ export const scenes: SceneDef[] = [
       A: '2 × 8 GB, y una parte se reserva como memoria de vídeo para la gráfica integrada.',
       B: '2 × 16 GB, toda para el sistema: la gráfica tiene su propia VRAM.',
     },
-    camera: { position: [8, 39, 5], target: [-8, 34, -3.6], fov: 36, focus: 'ram' },
+    camera: { position: [17, 42, 10], target: [-8, 34, -3.6], fov: 36, focus: 'ram' },
     components: ['ram'],
     animations: ['zoom-modulo', 'celdas', 'refresco'],
   },

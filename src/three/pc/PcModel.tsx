@@ -21,6 +21,7 @@ import { Cooler } from './Cooler'
 import { Cpu } from './Cpu'
 import { Desk } from './Desk'
 import { Flows } from './Flows'
+import { MemoryLens } from './MemoryLens'
 import { Gpu } from './Gpu'
 import { Motherboard } from './Motherboard'
 import { Psu } from './Psu'
@@ -367,6 +368,8 @@ export function PcModel() {
         <Desk />
         <Flows />
       </group>
+      {/* Fuera del grupo de la torre: va pegada a la cámara. */}
+      <MemoryLens />
     </RigContext.Provider>
   )
 }
