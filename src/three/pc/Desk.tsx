@@ -10,6 +10,8 @@ import { simClock } from '../simClock'
 import { POST_CHECKS, postClock, postScreenOn } from './bootSequence'
 import { Rounded } from './cases/chassis'
 import { LAYERS, PROGRAM_STEPS, WINDOW_AT, activeLayer, programClock } from './programSequence'
+import { drawFrameStages, gameFrame } from './frameScreen'
+import { frameClock } from './frameSequence'
 import { phaseAt } from './choreography'
 import { paint } from './materials'
 import { useRig } from './rigContext'
@@ -142,49 +144,6 @@ function cursor(ctx: CanvasRenderingContext2D, x: number, y: number) {
   ctx.closePath()
   ctx.fill()
   ctx.stroke()
-}
-
-/** Un fotograma de juego: cielo, sol, montañas y suelo. `reveal` (0–1) lo dibuja de arriba abajo, como la GPU. */
-function gameFrame(ctx: CanvasRenderingContext2D, reveal: number) {
-  const sky = ctx.createLinearGradient(0, 0, 0, TEX.h)
-  sky.addColorStop(0, '#1d4ed8')
-  sky.addColorStop(0.55, '#f97316')
-  sky.addColorStop(1, '#7c2d12')
-  ctx.fillStyle = sky
-  ctx.fillRect(0, 0, TEX.w, TEX.h)
-  ctx.fillStyle = '#fde68a'
-  ctx.beginPath()
-  ctx.arc(700, 300, 70, 0, Math.PI * 2)
-  ctx.fill()
-  ctx.fillStyle = '#4c1d95'
-  ctx.beginPath()
-  ctx.moveTo(0, 380)
-  ctx.lineTo(180, 230)
-  ctx.lineTo(330, 340)
-  ctx.lineTo(520, 190)
-  ctx.lineTo(760, 360)
-  ctx.lineTo(900, 260)
-  ctx.lineTo(TEX.w, 330)
-  ctx.lineTo(TEX.w, TEX.h)
-  ctx.lineTo(0, TEX.h)
-  ctx.fill()
-  ctx.fillStyle = '#14532d'
-  ctx.fillRect(0, 430, TEX.w, TEX.h - 430)
-  ctx.strokeStyle = 'rgba(134, 239, 172, 0.35)'
-  ctx.lineWidth = 3
-  for (let i = -8; i <= 8; i++) {
-    ctx.beginPath()
-    ctx.moveTo(TEX.w / 2 + i * 14, 430)
-    ctx.lineTo(TEX.w / 2 + i * 150, TEX.h)
-    ctx.stroke()
-  }
-  if (reveal < 1) {
-    const y = TEX.h * reveal
-    ctx.fillStyle = '#05070a'
-    ctx.fillRect(0, y, TEX.w, TEX.h - y)
-    ctx.fillStyle = 'rgba(34, 211, 238, 0.9)'
-    ctx.fillRect(0, y - 3, TEX.w, 4)
-  }
 }
 
 /** Pantalla negra con el aviso del propio monitor, que se pasea despacio para no quemar el panel. */
@@ -337,7 +296,12 @@ function drawScreen(ctx: CanvasRenderingContext2D, id: string, local: number, ti
       hud(ctx, '9 FPS', true)
       return
     }
-    gameFrame(ctx, id === 'grafica' ? clamp01((time % 2.4) / 1.6) : 1)
+    if (id === 'grafica' && !fault) {
+      // Al compás de la torre: el fotograma se construye etapa a etapa y luego sale al monitor.
+      drawFrameStages(ctx, frameClock(time))
+      return
+    }
+    gameFrame(ctx)
     if (fault === 'calor') {
       ctx.fillStyle = 'rgba(220, 38, 38, 0.18)'
       ctx.fillRect(0, 0, TEX.w, TEX.h)
