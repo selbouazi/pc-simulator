@@ -9,6 +9,7 @@ import { useAppStore } from '../../store/useAppStore'
 import { simClock } from '../simClock'
 import { POST_CHECKS, postClock, postScreenOn } from './bootSequence'
 import { Rounded } from './cases/chassis'
+import { LAYERS, PROGRAM_STEPS, WINDOW_AT, activeLayer, programClock } from './programSequence'
 import { phaseAt } from './choreography'
 import { paint } from './materials'
 import { useRig } from './rigContext'
@@ -224,6 +225,31 @@ function hud(ctx: CanvasRenderingContext2D, text: string, bad: boolean) {
   ctx.fillText(text, 31, 49)
 }
 
+/** Capas de software, de la aplicación al hardware: se ilumina la que trabaja y hacia dónde va la orden. */
+function layers(ctx: CanvasRenderingContext2D, t: number) {
+  const active = activeLayer(t)
+  if (!active && t > WINDOW_AT + 1.5) return
+  const x = TEX.w - 300
+  const y0 = 70
+  ctx.fillStyle = 'rgba(2, 6, 23, 0.82)'
+  roundRect(ctx, x - 20, y0 - 44, 296, 330, 14)
+  ctx.fill()
+  ctx.fillStyle = '#94a3b8'
+  ctx.font = '600 20px Arial, Helvetica, sans-serif'
+  ctx.textAlign = 'left'
+  ctx.fillText(t >= PROGRAM_STEPS.cargar[0] ? 'Los datos suben ↑' : 'La orden baja ↓', x, y0 - 12)
+  LAYERS.forEach((name, i) => {
+    const y = y0 + i * 66
+    const on = active?.index === i
+    ctx.fillStyle = on ? (active.direction === 'sube' ? '#22d3ee' : '#facc15') : 'rgba(148, 163, 184, 0.18)'
+    roundRect(ctx, x, y, 256, 52, 10)
+    ctx.fill()
+    ctx.fillStyle = on ? '#0f172a' : '#cbd5e1'
+    ctx.font = `${on ? 800 : 600} 22px Arial, Helvetica, sans-serif`
+    ctx.fillText(name, x + 16, y + 33)
+  })
+}
+
 function drawScreen(ctx: CanvasRenderingContext2D, id: string, local: number, time: number, fault: FaultKind | null) {
   ctx.textAlign = 'left'
   ctx.textBaseline = 'alphabetic'
@@ -331,15 +357,17 @@ function drawScreen(ctx: CanvasRenderingContext2D, id: string, local: number, ti
   }
   desktop(ctx)
   if (id === 'abrir-programa') {
-    // Doble clic en el icono del editor y la ventana se abre.
-    const grow = clamp01((local - 0.25) / 0.35)
-    if (grow === 0) {
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.35)'
+    // Al compás de la torre: doble clic en el icono, la orden baja por las capas y la ventana se abre al final.
+    const t = programClock(time)
+    const grow = clamp01((t - WINDOW_AT) / 0.7)
+    if (t < PROGRAM_STEPS.clic[1] || grow === 0) {
+      ctx.fillStyle = t < PROGRAM_STEPS.clic[1] && t % 0.3 < 0.15 ? 'rgba(56, 189, 248, 0.6)' : 'rgba(56, 189, 248, 0.3)'
       roundRect(ctx, 24, 116, 74, 92, 10)
       ctx.fill()
     }
     editorWindow(ctx, grow)
     cursor(ctx, 70 + 380 * grow, 150 + 120 * grow)
+    layers(ctx, t)
     return
   }
   editorWindow(ctx, 1)

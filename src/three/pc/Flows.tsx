@@ -21,7 +21,9 @@ import { useReducedMotion } from '../../hooks/useReducedMotion'
 import { useAppStore } from '../../store/useAppStore'
 import type { Vec3 } from '../../types'
 import { simClock } from '../simClock'
-import { POST_CYCLE, POST_STEPS, postClock, type PostStep } from './bootSequence'
+import { POST_CYCLE, POST_STEPS, postClock } from './bootSequence'
+import { DESK_GAP } from './Desk'
+import { PROGRAM_CYCLE, PROGRAM_STEPS, programClock } from './programSequence'
 import { phaseAt, smooth, type Phase } from './choreography'
 import { live } from './layout'
 import { CPU_SPOT, type Rig } from './rig'
@@ -34,7 +36,12 @@ import { useRig } from './rigContext'
  */
 
 const sceneIndex = (id: string) => scenes.findIndex((scene) => scene.id === id)
-const SCENES = { energia: sceneIndex('energia'), post: sceneIndex('post'), arranque: sceneIndex('arranque') }
+const SCENES = {
+  energia: sceneIndex('energia'),
+  post: sceneIndex('post'),
+  arranque: sceneIndex('arranque'),
+  programa: sceneIndex('abrir-programa'),
+}
 type FlowScene = keyof typeof SCENES
 
 const MAX_PARTICLES = 900
@@ -79,8 +86,8 @@ interface Flow {
   count: number
   /** cm/s */
   speed: number
-  /** Solo en el POST: tramo del ciclo en el que pasa la ráfaga. */
-  step?: PostStep
+  /** Ráfaga: tramo del ciclo (del encendido o del programa) en el que pasa. */
+  step?: readonly [number, number]
   /** Ondulación de la corriente alterna (cm). */
   wobble?: number
 }
@@ -90,9 +97,11 @@ interface Halo {
   position: Vector3
   color: Color
   size: number
-  /** En el POST, cuándo se enciende (y sigue encendido hasta el final del ciclo). */
+  /** En los guiones, cuándo se enciende (y sigue encendido hasta el final del ciclo). */
   from?: number
-  /** Late con este periodo (s) fuera del POST. */
+  /** Se apaga en este segundo del ciclo (si no, sigue hasta el final). */
+  until?: number
+  /** Late con este periodo (s) fuera de los guiones. */
   pulse?: number
 }
 
@@ -157,24 +166,24 @@ function buildFlows(rig: Rig) {
   // El botón de la caja, arriba delante, avisa a la placa por el cabezal del panel frontal.
   const button: Vec3 = [0, h - 0.4, d / 2 - 4]
   const header = bp(b.u1 - 2.6, b.v0 + 0.8, H)
-  flows.push({ scene: 'post', step: 'boton', path: line(button, [0, h - 3, d / 2 - 3], [0, header[1] + 1, d / 2 - 3], [header[0] + 2, header[1] + 1, header[2] + 1], header), color: C.control, size: 0.85, count: 6, speed: 0 })
+  flows.push({ scene: 'post', step: POST_STEPS.boton, path: line(button, [0, h - 3, d / 2 - 3], [0, header[1] + 1, d / 2 - 3], [header[0] + 2, header[1] + 1, header[2] + 1], header), color: C.control, size: 0.85, count: 6, speed: 0 })
   // La placa pide energía a la fuente y la fuente responde por el mismo cable.
   const atxPathP = line(...atxPath, atxConnP)
-  flows.push({ scene: 'post', step: 'pedirEnergia', path: line(header, ...trace([b.u1 - 2.6, b.v0 + 0.8], atxConn), [...atxPathP.points].reverse()), color: C.control, size: 0.8, count: 5, speed: 0 })
-  flows.push({ scene: 'post', step: 'energia', path: line(...atxPath, atxConnP, ...trace(atxConn, cpuUV), bp(cpuUV[0], cpuUV[1], 0.9)), color: C.v12, size: 0.85, count: 10, speed: 0 })
-  flows.push({ scene: 'post', step: 'energia', path: line(...epsPath, ...trace(epsConn, cpuUV), bp(cpuUV[0], cpuUV[1], 0.9)), color: C.v12, size: 0.85, count: 10, speed: 0 })
+  flows.push({ scene: 'post', step: POST_STEPS.pedirEnergia, path: line(header, ...trace([b.u1 - 2.6, b.v0 + 0.8], atxConn), [...atxPathP.points].reverse()), color: C.control, size: 0.8, count: 5, speed: 0 })
+  flows.push({ scene: 'post', step: POST_STEPS.energia, path: line(...atxPath, atxConnP, ...trace(atxConn, cpuUV), bp(cpuUV[0], cpuUV[1], 0.9)), color: C.v12, size: 0.85, count: 10, speed: 0 })
+  flows.push({ scene: 'post', step: POST_STEPS.energia, path: line(...epsPath, ...trace(epsConn, cpuUV), bp(cpuUV[0], cpuUV[1], 0.9)), color: C.v12, size: 0.85, count: 10, speed: 0 })
   // La CPU lee el firmware del chip de la BIOS.
   const bios = bp(b.bios.u, b.bios.v, H)
-  flows.push({ scene: 'post', step: 'bios', path: line(bios, ...trace([b.bios.u, b.bios.v], cpuUV), bp(cpuUV[0], cpuUV[1], 0.9)), color: C.instrucciones, size: 0.85, count: 8, speed: 0 })
+  flows.push({ scene: 'post', step: POST_STEPS.bios, path: line(bios, ...trace([b.bios.u, b.bios.v], cpuUV), bp(cpuUV[0], cpuUV[1], 0.9)), color: C.instrucciones, size: 0.85, count: 8, speed: 0 })
   halos.push({ scene: 'post', position: v(bios), color: C.instrucciones, size: 4, from: POST_STEPS.bios[0] })
   halos.push({ scene: 'post', position: v(anchors.cpu), color: C.ok, size: 6, from: POST_STEPS.bios[1] })
   // Comprueba la RAM, el almacenamiento y la gráfica.
-  flows.push({ scene: 'post', step: 'ram', path: line(...trace(cpuUV, ramUV), anchors.ram), color: C.datos, size: 0.85, count: 8, speed: 0 })
+  flows.push({ scene: 'post', step: POST_STEPS.ram, path: line(...trace(cpuUV, ramUV), anchors.ram), color: C.datos, size: 0.85, count: 8, speed: 0 })
   halos.push({ scene: 'post', position: v(anchors.ram), color: C.ok, size: 7, from: POST_STEPS.ram[1] })
-  flows.push({ scene: 'post', step: 'almacenamiento', path: ssdUV ? line(...trace(cpuUV, ssdUV), anchors.ssd) : line(bp(cpuUV[0], cpuUV[1], H), anchors.ssd), color: C.datos, size: 0.85, count: 8, speed: 0 })
+  flows.push({ scene: 'post', step: POST_STEPS.almacenamiento, path: ssdUV ? line(...trace(cpuUV, ssdUV), anchors.ssd) : line(bp(cpuUV[0], cpuUV[1], H), anchors.ssd), color: C.datos, size: 0.85, count: 8, speed: 0 })
   halos.push({ scene: 'post', position: v(anchors.ssd), color: C.ok, size: 6, from: POST_STEPS.almacenamiento[1] })
   if (gpu) {
-    flows.push({ scene: 'post', step: 'grafica', path: line(...trace(cpuUV, pcieUV), anchors.gpu), color: C.datos, size: 0.85, count: 8, speed: 0 })
+    flows.push({ scene: 'post', step: POST_STEPS.grafica, path: line(...trace(cpuUV, pcieUV), anchors.gpu), color: C.datos, size: 0.85, count: 8, speed: 0 })
     halos.push({ scene: 'post', position: v(anchors.gpu), color: C.ok, size: 8, from: POST_STEPS.grafica[1] })
   } else {
     // Con la gráfica integrada, la imagen sale de la propia CPU.
@@ -188,13 +197,38 @@ function buildFlows(rig: Rig) {
   halos.push({ scene: 'arranque', position: v(anchors.ram), color: C.datos, size: 8, pulse: 0.9 })
   halos.push({ scene: 'arranque', position: v(anchors.ssd), color: C.datos, size: 5, pulse: 1.3 })
 
+  // ── Abrir un programa ──
+  const { w } = rig.case
+  const deskZ = d / 2 + DESK_GAP
+  const mouse: Vec3 = [20, 1.6, deskZ - 23]
+  const rearIo = bp(b.u0 + 1.2, 40.5, 1.2)
+  const rearOut: Vec3 = [rearIo[0], rearIo[1], -d / 2 - 2.5]
+  // Del ratón, por su cable USB, al panel trasero y de ahí a la CPU.
+  flows.push({ scene: 'programa', step: PROGRAM_STEPS.clic, path: line(mouse, [20, 0.6, deskZ - 23], [w / 2 + 4, 0.6, -d / 2 - 3], [rearOut[0], 0.6, rearOut[2]], rearOut, rearIo, ...trace([b.u0 + 1.2, 40.5], cpuUV), cpuP), color: C.control, size: 0.85, count: 6, speed: 0 })
+  // La CPU pide el archivo al SSD (direcciones) y el programa sube a la RAM.
+  const cpuToSsd = ssdUV ? [cpuP, ...trace(cpuUV, ssdUV), anchors.ssd] : [cpuP, anchors.ssd]
+  flows.push({ scene: 'programa', step: PROGRAM_STEPS.orden, path: line(...cpuToSsd), color: new Color(flowColors.direcciones.color), size: 0.85, count: 7, speed: 0 })
+  halos.push({ scene: 'programa', position: v(anchors.ssd), color: new Color(flowColors.direcciones.color), size: 6, from: PROGRAM_STEPS.orden[1] - 0.2, until: PROGRAM_STEPS.cargar[1] })
+  flows.push({ scene: 'programa', step: PROGRAM_STEPS.cargar, path: line(...[...cpuToSsd].reverse(), ...trace(cpuUV, ramUV), anchors.ram), color: C.datos, size: 0.85, count: 12, speed: 0 })
+  halos.push({ scene: 'programa', position: v(anchors.ram), color: C.datos, size: 8, from: PROGRAM_STEPS.cargar[1] - 0.2 })
+  flows.push({ scene: 'programa', step: PROGRAM_STEPS.ejecutar, path: line(anchors.ram, ...trace(ramUV, cpuUV), cpuP), color: C.instrucciones, size: 0.85, count: 10, speed: 0 })
+  halos.push({ scene: 'programa', position: v(anchors.cpu), color: C.instrucciones, size: 7, from: PROGRAM_STEPS.ejecutar[0] + 0.4, until: PROGRAM_STEPS.imagen[1] })
+  // La imagen sale por la gráfica dedicada o, con la integrada, por el panel trasero de la placa.
+  const exp = rig.expansion
+  const videoOut: Vec3 = gpu ? [exp.x, exp.y[0] - 0.6, -d / 2 + 0.2] : rearIo
+  const monitorBack: Vec3 = [-8.6, 22, deskZ]
+  const videoCable: Vec3[] = [videoOut, [videoOut[0], videoOut[1], -d / 2 - 3], [-w / 2 - 4, 0.6, -d / 2 - 3], [-w / 2 - 4, 0.6, deskZ - 2], [-8.6, 0.8, deskZ], [-8.6, 12, deskZ], monitorBack]
+  const toOut = gpu ? [cpuP, ...trace(cpuUV, pcieUV), anchors.gpu, videoOut] : [cpuP, ...trace(cpuUV, [b.u0 + 1.2, 40.5]), rearIo]
+  flows.push({ scene: 'programa', step: PROGRAM_STEPS.imagen, path: line(...toOut, curve(videoCable), [-5.4, 27, deskZ]), color: C.datos, size: 0.85, count: 12, speed: 0 })
+  if (gpu) halos.push({ scene: 'programa', position: v(anchors.gpu), color: C.datos, size: 8, from: PROGRAM_STEPS.imagen[0] + 0.3, until: PROGRAM_STEPS.imagen[1] + 0.6 })
+
   // Cable de la pared: se ve desde la escena de la energía hasta el final.
   const powerCord = new CatmullRomCurve3([v(plug), new Vector3(plug[0], plug[1], -d / 2 - 3), new Vector3(plug[0], 0.6, -d / 2 - 6), v(wall)])
   for (const flow of flows) {
     flow.bright = bright(flow.color)
     if (!flow.step) flow.count = Math.max(flow.count, Math.ceil(flow.path.length / 1.4))
   }
-  return { flows, halos, powerCord }
+  return { flows, halos, powerCord, videoCable: new CatmullRomCurve3(videoCable.map(v)) }
 }
 
 /** Peso de una escena: 1 dentro de ella, y sube mientras la cámara llega desde la anterior. */
@@ -233,10 +267,11 @@ const point = new Vector3()
 export function Flows() {
   const rig = useRig()
   const reducedMotion = useReducedMotion()
-  const { flows, halos, powerCord } = useMemo(() => buildFlows(rig), [rig])
+  const { flows, halos, powerCord, videoCable } = useMemo(() => buildFlows(rig), [rig])
   const mesh = useRef<InstancedMesh>(null)
   const sprites = useRef<(Sprite | null)[]>([])
   const cordMesh = useRef<Mesh>(null)
+  const videoMesh = useRef<Mesh>(null)
 
   const geometry = useMemo(() => new SphereGeometry(1, 10, 8), [])
   const material = useMemo(() => new MeshBasicMaterial({ toneMapped: false }), [])
@@ -255,10 +290,17 @@ export function Flows() {
       energia: off ? 0 : sceneWeight(phase, SCENES.energia),
       post: off ? 0 : sceneWeight(phase, SCENES.post),
       arranque: off ? 0 : sceneWeight(phase, SCENES.arranque),
+      programa: off ? 0 : sceneWeight(phase, SCENES.programa),
     }
-    if (cordMesh.current) cordMesh.current.visible = !off && phase.index >= SCENES.energia
+    const wired = !off && phase.index >= SCENES.energia
+    if (cordMesh.current) cordMesh.current.visible = wired
+    if (videoMesh.current) videoMesh.current.visible = wired
     const time = reducedMotion ? 0.5 : simClock.time
-    const postT = postClock(simClock.time)
+    const clocks = {
+      post: { t: postClock(simClock.time), cycle: POST_CYCLE },
+      programa: { t: programClock(simClock.time), cycle: PROGRAM_CYCLE },
+    }
+    const clockOf = (scene: FlowScene) => (scene === 'programa' ? clocks.programa : clocks.post)
 
     let n = 0
     for (const flow of flows) {
@@ -270,8 +312,8 @@ export function Flows() {
         let fade = 1
         if (flow.step) {
           // Ráfaga: las partículas van en fila y recorren el camino durante su tramo del ciclo.
-          const [a, b] = POST_STEPS[flow.step]
-          const p = (postT - a) / (b - a)
+          const [a, b] = flow.step
+          const p = (clockOf(flow.scene).t - a) / (b - a)
           t = p * 1.25 - i * 0.045
           if (t < 0 || t > 1) continue
           fade = 1 - i / (flow.count + 2)
@@ -300,14 +342,17 @@ export function Flows() {
       const weight = weights[halo.scene]
       let k = 0
       if (halo.from !== undefined) {
-        const since = postT - halo.from
-        k = since < 0 ? 0 : Math.min(since * 4, 1) * Math.min((POST_CYCLE - postT) * 2, 1)
+        const { t, cycle } = clockOf(halo.scene)
+        const since = t - halo.from
+        const end = halo.until ?? cycle
+        k = since < 0 || t > end ? 0 : Math.min(since * 4, 1) * Math.min((end - t) * 2, 1)
       } else if (halo.pulse) k = 0.55 + 0.45 * Math.sin((time / halo.pulse) * Math.PI * 2)
       setHalo(sprite, 0.75 * k * weight, halo.size * (0.85 + 0.15 * k))
     })
   })
 
   const cordGeometry = useMemo(() => new TubeGeometry(powerCord, 40, 0.35, 8, false), [powerCord])
+  const videoGeometry = useMemo(() => new TubeGeometry(videoCable, 80, 0.3, 8, false), [videoCable])
 
   return (
     <group>
@@ -326,6 +371,10 @@ export function Flows() {
       ))}
       <mesh ref={cordMesh} geometry={cordGeometry} visible={false}>
         <meshStandardMaterial color="#141517" roughness={0.6} />
+      </mesh>
+      {/* Cable de vídeo (HDMI o DisplayPort) de la gráfica al monitor */}
+      <mesh ref={videoMesh} geometry={videoGeometry} visible={false}>
+        <meshStandardMaterial color="#1a1b1e" roughness={0.55} />
       </mesh>
     </group>
   )
