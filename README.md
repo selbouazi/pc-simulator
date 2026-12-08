@@ -8,7 +8,7 @@ Se pueden comparar dos PCs:
 
 La idea es que todo sea un único objeto 3D que nunca se corta: la cámara se acerca, las piezas se abren y cada escena nace de la anterior.
 
-> **Estado:** fase 2 de 8 terminada (PC, despiece y montador). Cada visitante puede montar su propio PC con piezas reales, que se ven en 3D con su aspecto y medidas. El recorrido ya tiene monitor con lo que pasa en cada escena, fallos del montaje y el interior de la CPU con sus núcleos e hilos. Al resto de escenas les faltan todavía sus animaciones propias.
+> **Estado:** fase 4 de 8 terminada. Cada visitante puede montar su propio PC con piezas reales, que se ven en 3D con su aspecto y medidas, y el recorrido ya enseña la energía, el encendido, el arranque, cómo se abre un programa y el interior de la CPU con sus núcleos e hilos. A las escenas de la RAM, el SSD, la gráfica, el calor y el transistor les faltan todavía sus animaciones propias.
 
 ## Qué hay ahora mismo
 
@@ -25,6 +25,9 @@ La idea es que todo sea un único objeto 3D que nunca se corta: la cámara se ac
 - **Monitor que acompaña al recorrido:** la pantalla enseña lo que pasa en cada escena (apagado, POST de la UEFI, arranque, escritorio, un programa que se abre, un juego) y los fallos del montaje: sin señal, apagones, calor y tirones. Desde el panel se pueden simular fallos típicos (sin gráfica, BIOS sin actualizar, fuente corta, disipador pequeño, gráfica integrada).
 - **Dentro de la CPU:** la tapa metálica se aparta y se ve un esquema del chip según la CPU elegida: núcleos P y E con sus hilos, la caché L3, la gráfica integrada y el controlador de memoria; las losetas de las Core Ultra y los chiplets de los Ryzen, con la 3D V-Cache en los X3D.
 - **Ciclo de instrucción:** en la escena del núcleo, las instrucciones bajan por las 5 etapas del pipeline al ritmo del reloj, con uno o dos hilos compartiendo la cadena según la CPU.
+- **Energía (escena 3):** la alterna entra en zigzag por el cable de la pared y la continua sale de la fuente por los cables y las pistas con el color de cada tensión: 12 V a la CPU y a la gráfica, 5 V a la RAM y 3,3 V al SSD.
+- **Encendido (escena 4):** el botón avisa a la placa, la fuente se enciende, la CPU lee la BIOS y comprueba la RAM, el SSD y la gráfica, que se encienden en verde al responder. El monitor da cada «OK» a la vez.
+- **Arranque y abrir un programa (escenas 5 y 6):** el sistema se copia del SSD a la RAM; al abrir un programa, la orden baja por las capas de software hasta el SSD, el programa sube a la RAM, la CPU ejecuta sus instrucciones y la imagen llega al monitor por su cable. El botón de la escena repite la secuencia.
 - **Cámaras que siguen a su pieza** y se adaptan al tamaño de la caja; el disipador se aparta cuando tapa la CPU o el SSD.
 - **Scroll como control principal.** El scroll de la página mueve una línea de tiempo global y cada escena ocupa un tramo:
   - la primera parte del tramo es un plano fijo para leer;
@@ -144,6 +147,9 @@ src/
 │       ├── cases/           # Cajas con modelo propio y chasis genérico detallado
 │       ├── Desk.tsx         # Monitor, teclado y ratón; lo que enseña la pantalla
 │       ├── cpuDiagram.ts    # Esquema del chip y ciclo de instrucción, dibujados en canvas
+│       ├── Flows.tsx        # Lo que viaja por cables y pistas: energía, señales y datos
+│       ├── bootSequence.ts  # Guion del encendido, compartido por la torre y el monitor
+│       ├── programSequence.ts # Guion de abrir un programa y sus capas de software
 │       ├── PartLabels.tsx   # Etiquetas y tarjeta flotante (HTML encima del lienzo)
 │       ├── IntroAtmosphere.tsx # Haz de luz y polvo de la portada
 │       └── Case, Motherboard, Cpu, Cooler, Ram, Ssd, Gpu, Psu, CaseFans, Cables (.tsx)
@@ -185,8 +191,8 @@ Las coordenadas 3D están en centímetros. La torre está centrada en el origen,
    - ~~2b. Catálogo de piezas y reglas de compatibilidad~~
    - ~~2c. Montador: elegir piezas y modelos 3D que se ajustan a sus medidas~~
    - ~~2d. Piezas con su aspecto real, catálogo ampliado y PC aleatorio~~
-3. Energía y arranque (escenas 3, 4 y 5) · ya tiene el monitor con el POST, el arranque y los fallos
-4. Programas y CPU (escenas 6, 7 y 8) · ya tiene el esquema de núcleos e hilos y el ciclo de instrucción
+3. ~~Energía y arranque (escenas 3, 4 y 5)~~
+4. ~~Programas y CPU (escenas 6, 7 y 8)~~
 5. Memoria y almacenamiento (escenas 9 y 10)
 6. Gráfica (escena 11)
 7. Calor y transistor (escenas 12, 13 y 14)
