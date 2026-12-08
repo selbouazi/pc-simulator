@@ -13,16 +13,28 @@ export function PartLabels() {
 
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden">
+      {/* Rayas que unen cada etiqueta con su pieza, y el punto sobre la pieza */}
+      <svg className="absolute inset-0 size-full" aria-hidden="true">
+        {partOrder.map((id) => (
+          <g key={id} data-part={id} className="transition-opacity duration-300">
+            <line stroke="rgba(226,232,240,0.55)" strokeWidth={1} style={{ opacity: 0, transition: 'opacity 300ms' }} />
+            <circle r={3} fill="#e2e8f0" stroke="rgba(15,23,42,0.8)" strokeWidth={1.5} style={{ opacity: 0, transition: 'opacity 300ms' }} />
+          </g>
+        ))}
+      </svg>
       {partOrder.map((id) => (
         <div
           key={id}
           ref={(root) => {
             const analogy = root?.querySelector('span')
-            if (root && analogy) labelElements.set(id, { root, analogy })
+            const group = root?.parentElement?.querySelector(`g[data-part="${id}"]`)
+            const line = group?.querySelector('line')
+            const dot = group?.querySelector('circle')
+            if (root && analogy && line && dot) labelElements.set(id, { root, analogy, line, dot })
             else labelElements.delete(id)
           }}
           data-visible="false"
-          className="absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full border border-white/15 bg-ink-950/80 px-2.5 py-1 text-[11px] font-medium text-ink-100 shadow-lg backdrop-blur-sm transition-opacity duration-300 data-[visible=false]:opacity-0"
+          className="absolute whitespace-nowrap rounded-full border border-white/15 bg-ink-950/80 px-2.5 py-1 text-[11px] font-medium text-ink-100 shadow-lg backdrop-blur-sm transition-opacity duration-300 data-[visible=false]:opacity-0"
         >
           {parts[id].name.replace(/ \(.*\)$/, '')}
           <span className="text-flow-instrucciones" style={{ display: 'none' }}>

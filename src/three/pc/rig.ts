@@ -100,6 +100,8 @@ export interface Rig {
   fans: FanPlacement[]
   cables: { atx24: Vec3[]; eps: Vec3[]; gpu: Vec3[][] }
   anchors: Record<PartId, Vec3>
+  /** El primer M.2 queda debajo de la torre de aletas (pasa en las placas pequeñas): hay que apartar el disipador para verlo. */
+  ssdHidden: boolean
 }
 
 const SLOT_PITCH = 2.03
@@ -371,6 +373,8 @@ export function computeRig(build: Build): Rig {
       ? ([ssdLayout.sata[0].position[0], ssdLayout.sata[0].position[1] + 0.6, ssdLayout.sata[0].position[2]] as Vec3)
       : bp(layout.m2[0].u0 + 4, layout.m2[0].v + 0.8, 0.7)
 
+  const ssdHidden = ssdLayout.m2.length > 0 && coolerS.fins.length > 0 && layout.m2[0].v > coolerS.finV[0] + 0.5
+
   const anchors: Record<PartId, Vec3> = {
     placa: bp(layout.chipset.u - 3.5, layout.chipset.v - 0.5, 0.3),
     cpu: bp(CPU_SPOT.u, CPU_SPOT.v + 2.5, 0.9),
@@ -411,5 +415,6 @@ export function computeRig(build: Build): Rig {
     fans,
     cables: { atx24, eps, gpu: gpuCables },
     anchors,
+    ssdHidden,
   }
 }
