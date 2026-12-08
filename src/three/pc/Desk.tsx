@@ -7,6 +7,7 @@ import { scenes } from '../../data/scenes'
 import { useReducedMotion } from '../../hooks/useReducedMotion'
 import { useAppStore } from '../../store/useAppStore'
 import { simClock } from '../simClock'
+import { POST_CHECKS, postClock, postScreenOn } from './bootSequence'
 import { Rounded } from './cases/chassis'
 import { phaseAt } from './choreography'
 import { paint } from './materials'
@@ -246,22 +247,25 @@ function drawScreen(ctx: CanvasRenderingContext2D, id: string, local: number, ti
     return
   }
   if (id === 'post') {
+    // Va al compás de la torre: negro hasta que la CPU ejecuta la BIOS y luego cada pieza da su OK.
+    const t = postClock(time)
     ctx.fillStyle = '#000000'
     ctx.fillRect(0, 0, TEX.w, TEX.h)
+    if (!postScreenOn(t)) return
     ctx.fillStyle = '#e2e8f0'
     ctx.font = '800 110px Arial, Helvetica, sans-serif'
     ctx.textAlign = 'center'
     ctx.fillText('UEFI', TEX.w / 2, 150)
     ctx.textAlign = 'left'
     ctx.font = '600 34px Consolas, "Courier New", monospace'
-    const checks = ['Procesador', 'Memoria RAM', 'Unidad NVMe', 'Teclado y ratón']
-    const shown = Math.min(checks.length, Math.floor(local * 7))
-    checks.forEach((name, i) => {
-      if (i > shown) return
+    POST_CHECKS.forEach(([name, at], i) => {
+      const previous = i === 0 ? 0 : POST_CHECKS[i - 1][1]
+      if (t < previous) return
+      const done = t >= at
       ctx.fillStyle = '#cbd5e1'
       ctx.fillText(`${name} `.padEnd(20, '.'), 190, 250 + i * 56)
-      ctx.fillStyle = i < shown ? '#4ade80' : time % 0.6 < 0.3 ? '#cbd5e1' : '#000000'
-      ctx.fillText(i < shown ? 'OK' : '_', 640, 250 + i * 56)
+      ctx.fillStyle = done ? '#4ade80' : time % 0.6 < 0.3 ? '#cbd5e1' : '#000000'
+      ctx.fillText(done ? 'OK' : '_', 640, 250 + i * 56)
     })
     ctx.fillStyle = '#64748b'
     ctx.font = '24px Consolas, "Courier New", monospace'
