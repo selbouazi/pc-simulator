@@ -8,18 +8,24 @@ Se pueden comparar dos PCs:
 
 La idea es que todo sea un único objeto 3D que nunca se corta: la cámara se acerca, las piezas se abren y cada escena nace de la anterior.
 
-> **Estado:** fase 2 de 8 (PC y despiece). Ya están el PC modelado pieza a pieza, la portada, la vista general con etiquetas, el despiece con la analogía de la cocina y el cambio animado entre el PC A y el PC B. Las escenas 3 a 14 tienen texto y plano de cámara, pero todavía no sus animaciones propias.
+> **Estado:** fase 2 de 8 terminada (PC, despiece y montador). Cada visitante puede montar su propio PC con piezas reales, que se ven en 3D con su aspecto y medidas. El recorrido ya tiene monitor con lo que pasa en cada escena, fallos del montaje y el interior de la CPU con sus núcleos e hilos. Al resto de escenas les faltan todavía sus animaciones propias.
 
 ## Qué hay ahora mismo
 
 - **Escena 3D** con React Three Fiber:
   - estudio oscuro con reflejos generados en local, sombras de contacto y bloom;
-  - un PC completo modelado por código con medidas reales: caja ATX media con cristal templado, placa base con zócalo LGA, VRM, ranuras y conectores, CPU, disipador de torre con tubos de calor, dos módulos DDR5, SSD M.2, fuente, ventiladores y cables;
-  - en el PC B, además, tarjeta gráfica de doble ranura con tres ventiladores y su cable de 8 pines, y dos ventiladores frontales.
+  - un PC completo modelado por código con medidas reales: caja con cristal templado, placa base con zócalo, VRM, ranuras y conectores, CPU, disipador, RAM, SSD, gráfica, fuente, ventiladores y cables;
+  - cada pieza del catálogo tiene su propio aspecto: logos, colores, conectores y forma de su modelo real (placas de cada marca, gráficas con sus ventiladores, disipadores de torre y líquidos, SSD con su pegatina…);
+  - cada caja coloca la fuente donde la pone la real (abajo, arriba, de pie delante o en la cámara de atrás), con su frontal, su techo y su cubierta de fuente solo si la tiene;
+  - monitor, teclado y ratón junto a la torre desde la escena de la energía.
 - **Escena 0 (portada):** la torre se balancea despacio en una sala oscura, con polvo flotando en un haz de luz. Al bajar, el cristal se aclara y la cámara entra.
 - **Escena 1 (vista general):** las etiquetas aparecen una a una. Al pasar el ratón por una pieza se resalta y sale una tarjeta con su nombre, qué hace y un dato curioso; al pulsarla, la web salta a su escena.
 - **Escena 2 (despiece):** las piezas se separan agrupadas por función, unidas a la placa con líneas finas, y se iluminan por turnos con su papel en la cocina (la CPU es el cocinero, la RAM la encimera…). Al seguir bajando vuelven a su sitio con un pequeño rebote.
-- **Cambio PC A / PC B** en cualquier escena: la gráfica entra deslizándose, crecen los ventiladores frontales y cambian las etiquetas de la RAM (8 / 16 GB) y de la fuente (350 / 650 W).
+- **Cambio PC A / PC B** en cualquier escena: la gráfica entra deslizándose, crecen los ventiladores frontales y cambian las etiquetas de la RAM y de la fuente.
+- **Monitor que acompaña al recorrido:** la pantalla enseña lo que pasa en cada escena (apagado, POST de la UEFI, arranque, escritorio, un programa que se abre, un juego) y los fallos del montaje: sin señal, apagones, calor y tirones. Desde el panel se pueden simular fallos típicos (sin gráfica, BIOS sin actualizar, fuente corta, disipador pequeño, gráfica integrada).
+- **Dentro de la CPU:** la tapa metálica se aparta y se ve un esquema del chip según la CPU elegida: núcleos P y E con sus hilos, la caché L3, la gráfica integrada y el controlador de memoria; las losetas de las Core Ultra y los chiplets de los Ryzen, con la 3D V-Cache en los X3D.
+- **Ciclo de instrucción:** en la escena del núcleo, las instrucciones bajan por las 5 etapas del pipeline al ritmo del reloj, con uno o dos hilos compartiendo la cadena según la CPU.
+- **Cámaras que siguen a su pieza** y se adaptan al tamaño de la caja; el disipador se aparta cuando tapa la CPU o el SSD.
 - **Scroll como control principal.** El scroll de la página mueve una línea de tiempo global y cada escena ocupa un tramo:
   - la primera parte del tramo es un plano fijo para leer;
   - el resto es la transición de cámara hacia la escena siguiente.
@@ -34,15 +40,17 @@ La idea es que todo sea un único objeto 3D que nunca se corta: la cámara se ac
   - si el sistema pide reducir el movimiento, la cámara salta de plano con un fundido en vez de volar.
 - **Sin WebGL2:** aparece un aviso claro y los textos siguen disponibles.
 
-## Catálogo de piezas y compatibilidad
+## Montador, catálogo y compatibilidad
 
-El siguiente paso del proyecto es que cada visitante monte su propio PC. La base ya está hecha, sin 3D:
+Cada visitante puede montar su propio PC y verlo en 3D:
 
-- **Catálogo** (`src/catalog/data/`): 10 CPUs, 12 placas base, 10 kits de RAM, 10 gráficas, 6 SSD, 10 fuentes, 10 disipadores, 5 ventiladores y 10 cajas, con modelos reales y cifras orientativas.
+- **Catálogo** (`src/catalog/data/`): 30 CPUs, 36 placas base, 30 kits de RAM, 30 gráficas, 18 SSD, 30 fuentes, 30 disipadores, 28 ventiladores y 30 cajas, con modelos reales y cifras orientativas. Hay Intel de 12.ª a 14.ª generación y Core Ultra, Ryzen 5000, 7000 y 9000, gráficas NVIDIA, AMD e Intel Arc, y cajas desde mini-ITX hasta torres grandes.
 - **Reglas de compatibilidad** (`src/catalog/compat.ts`), comprobadas en tres etapas: primero si las piezas entran, luego si el PC arranca y por último cuánto rinde. Cada problema tiene una gravedad: *no se monta*, *no arranca*, *funciona con límites* o *aviso*.
 - **Cálculos de la simulación** (`src/catalog/stats.ts`): consumo y consumo de la pared, velocidad y ancho de banda de la RAM, enlace PCIe de la gráfica y del SSD, calor frente a capacidad del disipador y flujo de aire de la caja. Son modelos simples y educativos, no predicen valores reales.
 - **Montajes de ejemplo** (`src/catalog/presets.ts`): el *Ejemplo A* usa la gráfica integrada y el *Ejemplo B* añade una tarjeta dedicada.
-- **Panel «Monta tu PC»** (botón de la barra superior): el catálogo por categorías, con cada pieza marcada según cómo quedaría el montaje si la eligieras, los interruptores de XMP/EXPO y BIOS, los ventiladores de la caja y el informe de compatibilidad con los datos de la simulación, todo en directo. La escena 3D muestra por ahora la variante con o sin gráfica dedicada; los modelos ajustados a cada pieza llegan después.
+- **PC aleatorio** (`src/catalog/random.ts`): elige cada pieza entre las que encajan con las anteriores (zócalo, memoria, alimentación de la placa, potencia y conectores de la fuente, medidas de la caja, ventiladores que meten y sacan aire) y lo comprueba con las mismas reglas del montador. Nunca sale un PC que no se monte, no arranque o funcione con límites.
+- **Núcleos e hilos** (`src/catalog/topology.ts`): a partir de la ficha de cada CPU deduce sus núcleos P y E, los hilos de cada uno y si es un solo chip, chiplets o losetas.
+- **Montador «Monta tu PC»** (botón de la barra superior): a pantalla completa y por pasos, con un semáforo por paso. A la derecha, el catálogo del paso con barras para comparar y cada pieza marcada según cómo quedaría el montaje; en el centro, el PC en 3D que se monta pieza a pieza (cada una encaja con un clic y la cámara mira la del paso); abajo, el veredicto y las cifras. Tiene los interruptores de XMP/EXPO y BIOS, el editor de ventiladores, los ejemplos A y B y el botón **🎲 PC aleatorio**.
 
 Para verlo en la consola:
 
@@ -87,7 +95,7 @@ Abre la dirección que muestra la terminal (por defecto `http://localhost:5173`)
 | `npm run build` | Comprueba tipos y genera la web en `dist/` |
 | `npm run preview` | Sirve la versión generada |
 | `npm run lint` | Pasa el linter |
-| `npm test` | Pruebas del catálogo y de las reglas de compatibilidad |
+| `npm test` | Pruebas del catálogo, las reglas, el PC aleatorio, los fallos y los núcleos e hilos |
 | `npm run comprobar` | Informe de compatibilidad de varios montajes |
 
 ## Desplegar en Vercel
@@ -105,10 +113,13 @@ src/
 │   ├── types.ts       # Tipos de las fichas y de un PC montado
 │   ├── compat.ts      # Reglas de compatibilidad por etapas
 │   ├── stats.ts       # Consumo, memoria, PCIe, calor y flujo de aire
-│   └── presets.ts     # Montajes de ejemplo A y B
+│   ├── presets.ts     # Montajes de ejemplo A y B
+│   ├── random.ts      # PC aleatorio siempre compatible
+│   └── topology.ts    # Núcleos P/E, hilos y chiplets de cada CPU
 ├── data/
 │   ├── scenes.ts      # Las 15 escenas: textos, plano de cámara, piezas y animaciones
 │   ├── parts.ts       # Piezas: nombre, función, dato curioso, analogía y escena a la que llevan
+│   ├── faults.ts      # Fallos que se ven en el monitor y fallos que se pueden simular
 │   ├── pcs.ts         # Ficha del PC A y del PC B
 │   └── visual.ts      # Código de colores de lo que viaja (datos, instrucciones, energía…)
 ├── store/
@@ -128,11 +139,16 @@ src/
 │       ├── dims.ts          # Medidas reales y posiciones sobre la placa
 │       ├── materials.ts     # Materiales PBR compartidos
 │       ├── textures.ts      # Texturas pintadas en canvas (pistas de la placa, rejillas, pegatinas)
+│       ├── rig.ts           # Posición y forma de cada pieza según el montaje elegido
+│       ├── looks.ts         # Aspecto de cada modelo del catálogo (colores, logos, estilo)
+│       ├── cases/           # Cajas con modelo propio y chasis genérico detallado
+│       ├── Desk.tsx         # Monitor, teclado y ratón; lo que enseña la pantalla
+│       ├── cpuDiagram.ts    # Esquema del chip y ciclo de instrucción, dibujados en canvas
 │       ├── PartLabels.tsx   # Etiquetas y tarjeta flotante (HTML encima del lienzo)
 │       ├── IntroAtmosphere.tsx # Haz de luz y polvo de la portada
 │       └── Case, Motherboard, Cpu, Cooler, Ram, Ssd, Gpu, Psu, CaseFans, Cables (.tsx)
 ├── ui/                # Interfaz 2D sobre el lienzo: barra superior, escenas, panel…
-│   └── builder/       # Panel «Monta tu PC»: catálogo, ventiladores e informe
+│   └── builder/       # Montador «Monta tu PC»: pasos, catálogo, ventiladores e informe
 ├── hooks/             # Teclado y movimiento reducido
 ├── types/             # Tipos compartidos
 ├── App.tsx
@@ -167,9 +183,10 @@ Las coordenadas 3D están en centímetros. La torre está centrada en el origen,
 1. ~~Esqueleto~~
 2. ~~PC y despiece (escenas 0, 1 y 2, cambio A/B animado)~~
    - ~~2b. Catálogo de piezas y reglas de compatibilidad~~
-   - 2c. Montador: elegir piezas y modelos 3D que se ajustan a sus medidas
-3. Energía y arranque (escenas 3, 4 y 5)
-4. Programas y CPU (escenas 6, 7 y 8)
+   - ~~2c. Montador: elegir piezas y modelos 3D que se ajustan a sus medidas~~
+   - ~~2d. Piezas con su aspecto real, catálogo ampliado y PC aleatorio~~
+3. Energía y arranque (escenas 3, 4 y 5) · ya tiene el monitor con el POST, el arranque y los fallos
+4. Programas y CPU (escenas 6, 7 y 8) · ya tiene el esquema de núcleos e hilos y el ciclo de instrucción
 5. Memoria y almacenamiento (escenas 9 y 10)
 6. Gráfica (escena 11)
 7. Calor y transistor (escenas 12, 13 y 14)
