@@ -1,7 +1,7 @@
 import { useFrame } from '@react-three/fiber'
 import { easing } from 'maath'
 import { useMemo, useRef } from 'react'
-import { BufferAttribute, BufferGeometry, DoubleSide, MeshStandardMaterial, type Group, type Texture } from 'three'
+import { BufferAttribute, BufferGeometry, DoubleSide, MeshStandardMaterial, type Group, type Mesh, type Texture } from 'three'
 import { useReducedMotion } from '../../../hooks/useReducedMotion'
 import { useAppStore } from '../../../store/useAppStore'
 import { simClock } from '../../simClock'
@@ -113,6 +113,7 @@ export function GenericCase() {
   const vent = ventPanel
   const reducedMotion = useReducedMotion()
   const glass = useRef<Group>(null)
+  const backSide = useRef<Mesh>(null)
 
   const topMesh = useMemo(() => {
     const topAlpha = createMeshAlpha(56)
@@ -120,7 +121,9 @@ export function GenericCase() {
     return new MeshStandardMaterial({ color: look.body, metalness: 0.6, roughness: 0.45, alphaMap: topAlpha, alphaTest: 0.5 })
   }, [look])
 
-  useFrame((_, delta) => {
+  useFrame(({ camera }, delta) => {
+    // Si la cámara mira desde fuera del lateral de atrás (la fuente de las cajas de doble cámara), ese lateral no se dibuja.
+    if (backSide.current) backSide.current.visible = camera.position.x > backSide.current.matrixWorld.elements[12]
     const phase = phaseAt(useAppStore.getState().progress, reducedMotion)
     const { opacity, slide } = glassState(phase)
     if (reducedMotion) glassMaterial.opacity = opacity
@@ -167,7 +170,7 @@ export function GenericCase() {
       <mesh position={[0, (Y0 + Y1) / 2, Z0 + T / 2]} material={body} receiveShadow>
         <boxGeometry args={[CASE.w, Y1 - Y0, T]} />
       </mesh>
-      <mesh position={[X0 + T / 2, (Y0 + Y1) / 2, 0]} material={body} receiveShadow>
+      <mesh ref={backSide} position={[X0 + T / 2, (Y0 + Y1) / 2, 0]} material={body} receiveShadow>
         <boxGeometry args={[T, Y1 - Y0, CASE.d]} />
       </mesh>
       {/* Bandeja de la placa base */}

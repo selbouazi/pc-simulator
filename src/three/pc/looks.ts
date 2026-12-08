@@ -92,13 +92,25 @@ export interface CaseLook {
   shroudVents?: boolean
   /** Hueco entre el techo y el canto de arriba de la placa (cm): cada caja la atornilla a su altura. */
   topGap: number
-  /** Si tapa la fuente con una cubierta y cuánto aire deja encima de ella. */
+  /** Si tapa la fuente con una cubierta y cuánto aire deja encima de ella (solo con la fuente abajo). */
   shroud: false | { gap: number }
+  /** Dónde va la fuente; si no se indica, abajo y detrás, tumbada. */
+  psuSpot?: PsuSpot
 }
+
+/**
+ * Sitio de la fuente en cada caja:
+ * - abajo: tumbada en el suelo, detrás (la mayoría de torres).
+ * - arriba-delante: tumbada bajo el techo, delante (cajas pequeñas como la NR200P o la Node 304).
+ * - delante-vertical: de pie detrás del frontal, encima de la gráfica (Jonsbo D31).
+ * - camara-trasera: de canto en la cámara de detrás de la bandeja de la placa (cajas de doble cámara).
+ * - abajo-de-lado: de canto en el suelo, junto al lateral, en la cámara de abajo (Core V1).
+ */
+export type PsuSpot = 'abajo' | 'arriba-delante' | 'delante-vertical' | 'camara-trasera' | 'abajo-de-lado'
 
 export const caseLooks: Record<string, CaseLook> = {
   // NR200P: caja pequeña tipo «sándwich», laterales de chapa con ranuras.
-  'case-01': { body: '#1a1c1f', front: 'perforado', frontColor: '#1a1c1f', side: 'chapa-ventilada', feet: 'tiras', topGap: 2, shroud: false },
+  'case-01': { body: '#1a1c1f', front: 'perforado', frontColor: '#1a1c1f', side: 'chapa-ventilada', feet: 'tiras', topGap: 2, shroud: false, psuSpot: 'arriba-delante' },
   // Q300L: frontal de chapa con filtro magnético de agujeros hexagonales.
   'case-02': { body: '#141517', front: 'perforado', frontColor: '#1c1d20', side: 'cristal', feet: 'tiras', topGap: 2.6, shroud: false },
   // Meshify 2 Compact: malla facetada en diagonal, la seña de Fractal.
@@ -119,30 +131,30 @@ export const caseLooks: Record<string, CaseLook> = {
   'case-10': { body: '#121315', front: 'malla-triangular', frontColor: '#1b1d20', side: 'cristal', feet: 'tiras', cableCover: true, topGap: 7.5, shroud: { gap: 3 } },
   // Ampliación del catálogo
   // Node 304: cubo de aluminio cepillado con frontal liso y ranuras a los lados.
-  'case-11': { body: '#1b1c1e', front: 'perforado', frontColor: '#202124', side: 'chapa-ventilada', feet: 'tiras', topGap: 2, shroud: false },
+  'case-11': { body: '#1b1c1e', front: 'perforado', frontColor: '#202124', side: 'chapa-ventilada', feet: 'tiras', topGap: 2, shroud: false, psuSpot: 'arriba-delante' },
   // Core V1: cubo con un ventilador de 200 mm tras la rejilla frontal.
-  'case-12': { body: '#161719', front: 'perforado', frontColor: '#1b1c1f', side: 'cristal', feet: 'tiras', topGap: 2, shroud: false },
+  'case-12': { body: '#161719', front: 'perforado', frontColor: '#1b1c1f', side: 'cristal', feet: 'tiras', topGap: 2, shroud: false, psuSpot: 'abajo-de-lado' },
   'case-13': { body: '#e8eaed', front: 'perforado', frontColor: '#dfe2e6', side: 'cristal', feet: 'tiras', topGap: 2.5, shroud: { gap: 1.2 } },
   'case-14': { body: '#141517', front: 'malla-fina', frontColor: '#1d1f22', side: 'cristal', feet: 'tiras', light: { color: '#a78bfa', where: 'canto' }, topGap: 2.5, shroud: { gap: 1 } },
-  'case-15': { body: '#d9dce0', front: 'malla-fina', frontColor: '#cfd3d8', side: 'cristal', feet: 'patas', topGap: 2.8, shroud: false },
+  'case-15': { body: '#d9dce0', front: 'malla-fina', frontColor: '#cfd3d8', side: 'cristal', feet: 'patas', topGap: 2.8, shroud: false, psuSpot: 'delante-vertical' },
   'case-16': { body: '#141517', front: 'perforado', frontColor: '#1a1b1e', side: 'cristal', feet: 'tiras', light: { color: '#f472b6', where: 'canto' }, topGap: 3.5, shroud: { gap: 1.2 } },
   // Torrent: frontal en Y con dos ventiladores de 180 mm.
   'case-17': { body: '#121315', front: 'malla-facetada', frontColor: '#1c1e21', side: 'cristal', feet: 'tiras', shroudVents: true, topGap: 5, shroud: { gap: 1.6 } },
   // O11 Dynamic EVO: cristal delante y al lado, sin cubierta de fuente (va en la cámara de atrás).
-  'case-18': { body: '#e5e7eb', front: 'perforado', frontColor: '#e5e7eb', side: 'cristal', feet: 'tiras', topGap: 3.5, shroud: false },
+  'case-18': { body: '#e5e7eb', front: 'perforado', frontColor: '#e5e7eb', side: 'cristal', feet: 'tiras', topGap: 3.5, shroud: false, psuSpot: 'camara-trasera' },
   'case-19': { body: '#131416', front: 'perforado', frontColor: '#18191c', side: 'cristal', feet: 'tiras', cableCover: true, topGap: 6, shroud: { gap: 1.6 } },
   'case-20': { body: '#ececee', front: 'perforado', frontColor: '#e3e5e8', side: 'cristal', feet: 'tiras', shroudVents: true, topGap: 4, shroud: { gap: 1.6 } },
-  'case-21': { body: '#111214', front: 'perforado', frontColor: '#151618', side: 'cristal', feet: 'tiras', topGap: 4, shroud: false },
+  'case-21': { body: '#111214', front: 'perforado', frontColor: '#151618', side: 'cristal', feet: 'tiras', topGap: 4, shroud: false, psuSpot: 'camara-trasera' },
   'case-22': { body: '#151618', front: 'malla-triangular', frontColor: '#1d1f22', side: 'cristal', feet: 'tiras', topGap: 4, shroud: { gap: 1.2 } },
   'case-23': { body: '#eceef0', front: 'malla-triangular', frontColor: '#e2e4e7', side: 'cristal', feet: 'tiras', cableCover: true, topGap: 5.5, shroud: { gap: 1.6 } },
   'case-24': { body: '#141517', front: 'malla-fina', frontColor: '#202226', side: 'cristal', feet: 'tiras', light: { color: '#38bdf8', where: 'canto' }, topGap: 5, shroud: { gap: 1 } },
   'case-25': { body: '#141516', front: 'malla-fina', frontColor: '#1c1d1f', side: 'cristal', feet: 'tiras', light: { color: '#f0f4ff', where: 'centro' }, topGap: 5, shroud: { gap: 1.4 } },
   'case-26': { body: '#121315', front: 'perforado', frontColor: '#17181b', side: 'cristal', feet: 'tiras', topGap: 4, shroud: { gap: 1.4 } },
-  'case-27': { body: '#f1f2f4', front: 'perforado', frontColor: '#e9ebee', side: 'cristal', feet: 'tiras', topGap: 3, shroud: false },
+  'case-27': { body: '#f1f2f4', front: 'perforado', frontColor: '#e9ebee', side: 'cristal', feet: 'tiras', topGap: 3, shroud: false, psuSpot: 'camara-trasera' },
   // Define 7 XL y Define 7: frontal liso de aluminio y paneles con espuma para que no suenen.
   'case-28': { body: '#18191b', front: 'perforado', frontColor: '#202124', side: 'cristal', feet: 'tiras', cableCover: true, topGap: 7, shroud: { gap: 2.4 } },
   'case-29': { body: '#18191b', front: 'perforado', frontColor: '#202124', side: 'cristal', feet: 'tiras', cableCover: true, topGap: 5, shroud: { gap: 1.6 } },
-  'case-30': { body: '#121315', front: 'perforado', frontColor: '#121315', side: 'cristal', feet: 'tiras', topGap: 4, shroud: false },
+  'case-30': { body: '#121315', front: 'perforado', frontColor: '#121315', side: 'cristal', feet: 'tiras', topGap: 4, shroud: false, psuSpot: 'camara-trasera' },
 }
 
 // ---------------------------------------------------------------- gráficas

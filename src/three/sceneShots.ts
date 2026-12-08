@@ -45,5 +45,21 @@ export function resolveShot(shot: CameraShot, out: CameraShot): CameraShot {
   const dz = now[2] - ref[2]
   out.position = [shot.position[0] + dx, shot.position[1] + dy, shot.position[2] + dz]
   out.target = [shot.target[0] + dx, shot.target[1] + dy, shot.target[2] + dz]
+  const psu = live.psu
+  if (focus === 'fuente' && psu.spot !== 'abajo' && psu.spot !== 'camara-trasera') {
+    // Fuente arriba, delante o de canto: el plano de la escena está pensado para una fuente abajo y detrás,
+    // así que se mira directamente a ella desde el cristal, con la fuente a la izquierda del panel de texto.
+    const [x, y, z] = psu.center
+    // Bajo el techo si va arriba (si no, la cámara quedaría por encima de la caja).
+    out.position = [x + 30, y + (psu.spot === 'arriba-delante' ? -1.5 : 6), z + 2]
+    out.target = [x, y - 1, z - 6]
+  }
+  if (focus === 'fuente' && psu.spot === 'camara-trasera') {
+    // La fuente está detrás de la bandeja: el plano se refleja y la mira desde el lateral de atrás.
+    // Un poco más lejos que el plano normal: de canto, la fuente es más alta y se ve también la bandeja.
+    out.position[0] = 2 * now[0] - out.position[0]
+    out.target[0] = 2 * now[0] - out.target[0]
+    for (let i = 0; i < 3; i++) out.position[i] = out.target[i] + (out.position[i] - out.target[i]) * 1.6
+  }
   return out
 }

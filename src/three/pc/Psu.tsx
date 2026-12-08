@@ -45,7 +45,7 @@ function Socket({ x, y, z, cols, rows, pitch = 0.42 }: { x: number; y: number; z
  * trasera con rejilla, toma de red e interruptor, y frontal con los conectores modulares (o el pasacables).
  */
 export function Psu() {
-  const { psu: box, parts, looks } = useRig()
+  const { psu: placed, parts, looks } = useRig()
   const look = looks.psu
   const psu = parts.psu
   const sticker = useMemo(
@@ -63,12 +63,12 @@ export function Psu() {
     [psu],
   )
 
-  const W = box.x1 - box.x0
-  const H = box.y1 - box.y0
-  const D = box.z1 - box.z0
-  const xc = (box.x0 + box.x1) / 2
-  const yc = (box.y0 + box.y1) / 2
-  const zc = (box.z0 + box.z1) / 2
+  // Se dibuja tumbada y centrada en su propio marco; el grupo la lleva a su sitio y la gira si va de canto o de pie.
+  const [W, H, D] = placed.dims
+  const box = { x0: -W / 2, x1: W / 2, y0: -H / 2, y1: H / 2, z0: -D / 2, z1: D / 2 }
+  const xc = 0
+  const yc = 0
+  const zc = 0
   const k = H / 8.6
   const fan = (psu.size === 'SFX' ? 9.2 : 13.5) / 2
   const body = paint(look.body, 0.55, 0.45)
@@ -76,7 +76,7 @@ export function Psu() {
   const pcie = Math.min(4, psu.pin8)
 
   return (
-    <group>
+    <group position={placed.center} rotation={placed.rotation}>
       <Rounded args={[W, H, D]} radius={0.35} position={[xc, yc, zc]} material={body} />
 
       {/* Lateral que da al cristal: marca, modelo y distintivo 80 PLUS */}

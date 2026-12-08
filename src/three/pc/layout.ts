@@ -1,5 +1,6 @@
 import type { PartId } from '../../data/parts'
 import type { Vec3 } from '../../types'
+import type { PsuSpot } from './looks'
 
 /**
  * Hacia dónde sale cada pieza en el despiece (cm). Los anclajes de las etiquetas los calcula el esqueleto (rig.ts).
@@ -28,7 +29,9 @@ export const live: {
   snapped: Partial<Record<PartId, number>>
   /** 0–1: cuánto se aparta el disipador para dejar ver lo que tapa (la CPU o el M.2). */
   coolerAside: number
-} = { explode: 0, gpuIn: 0, anchors: null, caseSize: { w: 21, h: 46, d: 45 }, snapped: {}, coolerAside: 0 }
+  /** Sitio y centro de la fuente: los planos que la miran se adaptan si no va abajo y detrás. */
+  psu: { spot: PsuSpot; center: Vec3 }
+} = { explode: 0, gpuIn: 0, anchors: null, caseSize: { w: 21, h: 46, d: 45 }, snapped: {}, coolerAside: 0, psu: { spot: 'abajo', center: [0, 5, -15] } }
 
 /** Hacia dónde se levanta el disipador cuando tapa algo. */
 export const COOLER_ASIDE: Vec3 = [4, 16, 0]

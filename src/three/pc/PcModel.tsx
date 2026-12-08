@@ -278,6 +278,7 @@ export function PcModel() {
   useEffect(() => {
     live.anchors = rig.anchors
     live.caseSize = { w: rig.case.w, h: rig.case.h, d: rig.case.d }
+    live.psu = { spot: rig.psu.spot, center: rig.psu.center }
   }, [rig])
   const hasGpu = rig.gpu !== null
   const root = useRef<Group>(null)
