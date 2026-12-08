@@ -2,7 +2,7 @@ import { getCase, getCooler, getCpu, getFan, getGpu, getMotherboard, getPsu, get
 import type { Build, Cooler, Cpu, FanPosition, Gpu, Motherboard, PcCase, Psu, RamKit, Ssd } from '../../catalog/types.ts'
 import type { PartId } from '../../data/parts'
 import type { Vec3 } from '../../types'
-import { boardLooks, caseLooks, coolerLooks, fallbackFan, fanLooks, gpuLooks, psuLooks, ramLooks, type BoardLook, type CaseLook, type CoolerLook, type FanLook, type GpuLook, type PsuLook, type RamLook } from './looks'
+import { boardLooks, caseLooks, coolerLooks, fallbackFan, fanLooks, gpuLooks, psuLooks, ramLooks, type BoardLook, type CaseLook, type CoolerLook, type FanLook, type GpuLook, type PsuLook, type PsuSpot, type RamLook } from './looks'
 import { BOARD_REAR, BOARD_THICKNESS, BOARD_TOP, boardLayout, type BoardLayout } from './boardLayout'
 
 /**
@@ -51,7 +51,8 @@ export interface CoolerShape {
   fans: { u: number; h: number; size: number }[]
   /** Solo en las líquidas: bomba sobre la CPU, radiador en el techo y tubos. */
   pump?: { top: number }
-  radiator?: { center: Vec3; length: number; width: number; thickness: number; fans: Vec3[]; fanSize: number }
+  /** Radiador en el techo (a lo largo de z) o, si `front`, de pie tras el frontal (a lo largo de y). */
+  radiator?: { center: Vec3; length: number; width: number; thickness: number; fans: Vec3[]; fanSize: number; front?: boolean }
   tubes?: Vec3[][]
 }
 
@@ -92,14 +93,22 @@ export interface Rig {
   ssd: { m2: { ssd: Ssd; slot: number }[]; sata: { ssd: Ssd; position: Vec3 }[] }
   gpu: GpuShape | null
   cooler: CoolerShape
-  psu: Box & { size: Psu['size'] }
+  /**
+   * Fuente: caja que ocupa en el mundo y cómo está colocada. El modelo se dibuja con sus medidas propias
+   * (`dims`: ancho, alto y fondo, tumbada) y se gira con `rotation` alrededor de `center`.
+   */
+  psu: Box & { size: Psu['size']; spot: PsuSpot; center: Vec3; rotation: Vec3; dims: Vec3 }
   /** Altura de la cubierta de la fuente; null si la caja no tiene. */
   shroudY: number | null
+  /** Cubierta de la fuente bajo el techo (Torrent); null si no la hay. */
+  topShroudY: number | null
   grommets: [number, number][]
   expansion: { x: number; y: number[] }
   fans: FanPlacement[]
   cables: { atx24: Vec3[]; eps: Vec3[]; gpu: Vec3[][] }
   anchors: Record<PartId, Vec3>
+  /** El primer M.2 queda debajo de la torre de aletas (pasa en las placas pequeñas): hay que apartar el disipador para verlo. */
+  ssdHidden: boolean
 }
 
 const SLOT_PITCH = 2.03
@@ -198,16 +207,65 @@ function coolerShape(cooler: Cooler, ramTop: number): Omit<CoolerShape, 'radiato
   return { type: cooler.type, top, fins, finV, finH0, fans }
 }
 
-function psuBox(psu: Psu, w: number, h: number, d: number, compact: boolean): Box {
+/** Cámara de detrás de la bandeja en las cajas de doble cámara (cm): ahí van la fuente y los cables. */
+const REAR_CHAMBER = 9.8
+/** Cara de arriba del suelo de la caja (patas + chapa). */
+const FLOOR = 1
+
+/** Dónde va la fuente según la caja, de canto o de pie cuando la caja lo pide. */
+function psuPlacement(psu: Psu, spot: PsuSpot, w: number, h: number, d: number): Rig['psu'] {
   const [W, H, D] = psu.size === 'SFX' ? [12.5, 6.35, 10] : [15, 8.6, psu.watts >= 1000 ? 16 : 14]
-  if (compact) {
-    // Cajas pequeñas: la fuente va arriba, delante, donde no estorba a la gráfica.
-    const x0 = -w / 2 + 3
-    return { x0, x1: x0 + W, y0: h - 1.2 - H, y1: h - 1.2, z0: d / 2 - 1.2 - D, z1: d / 2 - 1.2 }
+  // Medidas que ocupa en el mundo (x, y, z) y giro, según cómo esté puesta.
+  let size: Vec3 = [W, H, D]
+  let rotation: Vec3 = [0, 0, 0]
+  let x0: number
+  let y0: number
+  let z0: number
+  switch (spot) {
+    case 'arriba-detras':
+      // Bajo el techo y detrás, con la toma de red en la trasera.
+      x0 = -w / 2 + 2.5
+      y0 = h - 1 - H
+      z0 = -d / 2 + 0.6
+      break
+    case 'arriba-delante':
+      // Bajo el techo, delante, donde no estorba a la gráfica.
+      x0 = -w / 2 + 3
+      y0 = h - 1.2 - H
+      z0 = d / 2 - 1.2 - D
+      break
+    case 'delante-vertical':
+      // De pie contra el frontal, con el ventilador mirando a la malla y los conectores hacia arriba.
+      size = [W, D, H]
+      rotation = [-Math.PI / 2, 0, 0]
+      x0 = -w / 2 + 2.5
+      y0 = h - 4.6 - D
+      z0 = d / 2 - 2.6 - H
+      break
+    case 'camara-trasera':
+      // De canto detrás de la bandeja, con el ventilador hacia el lateral de atrás (que tiene rejilla).
+      size = [H, W, D]
+      rotation = [0, 0, -Math.PI / 2]
+      x0 = -w / 2 + 0.6
+      y0 = FLOOR + 0.2
+      z0 = -d / 2 + 1.2
+      break
+    case 'abajo-de-lado':
+      // De canto en el suelo, pegada al lateral, con el ventilador hacia las ranuras de fuera.
+      size = [H, W, D]
+      rotation = [0, 0, Math.PI / 2]
+      x0 = w / 2 - 1.2 - H
+      y0 = FLOOR
+      z0 = -d / 2 + 1.2
+      break
+    default:
+      x0 = -w / 2 + 2.5
+      y0 = FLOOR - 0.1
+      z0 = -d / 2 + 0.6
   }
-  const x0 = -w / 2 + 2.5
-  const z0 = -d / 2 + 0.6
-  return { x0, x1: x0 + W, y0: 0.9, y1: 0.9 + H, z0, z1: z0 + D }
+  const box = { x0, x1: x0 + size[0], y0, y1: y0 + size[1], z0, z1: z0 + size[2] }
+  const center: Vec3 = [(box.x0 + box.x1) / 2, (box.y0 + box.y1) / 2, (box.z0 + box.z1) / 2]
+  return { ...box, size: psu.size, spot, center, rotation, dims: [W, H, D] }
 }
 
 function placeFans(build: Build, w: number, h: number, d: number, boardX: number, boardTop: number): FanPlacement[] {
@@ -276,11 +334,12 @@ export function computeRig(build: Build): Rig {
   const w = pcCase.dimensions.width / 10
   const h = pcCase.dimensions.height / 10
   const d = pcCase.dimensions.depth / 10
-  const compact = h < 35
   const caseLook = caseLooks[pcCase.id] ?? caseLooks['case-05']
+  const spot = caseLook.psuSpot ?? 'abajo'
 
   // La placa se atornilla atrás, a 1 cm de la bandeja, y a la altura que marca cada caja.
-  const boardX = -w / 2 + 1
+  // En las de doble cámara la bandeja está más adentro: detrás queda la cámara de la fuente.
+  const boardX = -w / 2 + 1 + (spot === 'camara-trasera' ? REAR_CHAMBER : 0)
   const offset: Vec3 = [0, h - caseLook.topGap - BOARD_TOP, -d / 2 + 1.5 - BOARD_REAR]
   const bp = reuse(`bp|${boardX}|${offset[1]}|${offset[2]}`, () => (u: number, v: number, hh = 0): Vec3 => [boardX + hh, v + offset[1], u + offset[2]])
   const layout = reuse(`placa|${board.size}|${board.ramSlots}|${board.m2Slots}`, () => boardLayout(board))
@@ -291,8 +350,9 @@ export function computeRig(build: Build): Rig {
   const sticks = order.slice(0, Math.min(ram.modules, slots.length)).map((i) => slots[i]).sort((a, b) => a - b)
   const ramTop = RAM_BOTTOM + ramHeight
 
-  const psuShape = psuBox(psu, w, h, d, compact)
-  const shroudY = compact || !caseLook.shroud ? null : psuShape.y1 + caseLook.shroud.gap
+  const psuShape = psuPlacement(psu, spot, w, h, d)
+  const shroudY = spot !== 'abajo' || !caseLook.shroud ? null : psuShape.y1 + caseLook.shroud.gap
+  const topShroudY = spot === 'arriba-detras' && caseLook.shroud ? psuShape.y0 - caseLook.shroud.gap : null
 
   // SSD: los NVMe ocupan los M.2 en orden; los SATA van sobre la cubierta de la fuente (o en el suelo).
   const nvme = ssds.filter((ssd) => ssd.form === 'M.2')
@@ -311,26 +371,47 @@ export function computeRig(build: Build): Rig {
     const length = cooler.radiator / 10 + 3.4
     const thickness = coolerLooks[cooler.id]?.radiatorThickness ?? 2.7
     const count = cooler.fans.reduce((sum, fan) => sum + fan.count, 0)
-    const y = h - 0.4 - thickness / 2
-    const zc = -d / 2 + 2.5 + length / 2
-    const x = 2
-    const fanY = y - thickness / 2 - fanSize * 0.105
-    coolerS.radiator = {
-      center: [x, y, zc],
-      length,
-      width: fanSize + 0.6,
-      thickness,
-      fanSize,
-      fans: Array.from({ length: count }, (_, i): Vec3 => [x, fanY, zc + (i - (count - 1) / 2) * (fanSize + 0.2)]),
-    }
     const pump = bp(CPU_SPOT.u + 1.6, CPU_SPOT.v + 1.2, CPU_TOP + 2.4)
-    const end = (dz: number): Vec3 => [x - 3.5, y - thickness / 2 - 0.4, zc + length / 2 - 2 + dz]
-    coolerS.tubes = [0, 1].map((k) => {
-      const dz = k * 1.6
-      const start: Vec3 = [pump[0], pump[1] + k * 1.4, pump[2]]
-      const e = end(dz)
-      return [start, [start[0] + 4, start[1] + 1.5, start[2] + 1], [e[0], e[1] - 4, e[2] - 3], e]
-    })
+    const x = 2
+    if (topShroudY !== null) {
+      // Con la fuente bajo el techo, el radiador va de pie tras los ventiladores del frontal.
+      const zc = d / 2 - 6.6 - thickness / 2
+      const y = Math.min(h / 2 + 1, topShroudY - 0.5 - length / 2)
+      const fanZ = zc - thickness / 2 - fanSize * 0.105
+      coolerS.radiator = {
+        center: [x, y, zc],
+        length,
+        width: fanSize + 0.6,
+        thickness,
+        fanSize,
+        front: true,
+        fans: Array.from({ length: count }, (_, i): Vec3 => [x, y + (i - (count - 1) / 2) * (fanSize + 0.2), fanZ]),
+      }
+      coolerS.tubes = [0, 1].map((k) => {
+        const start: Vec3 = [pump[0], pump[1] + k * 1.4, pump[2]]
+        const e: Vec3 = [x - 3.5, y + length / 2 - 2 - k * 1.6, zc - thickness / 2 - 0.4]
+        return [start, [start[0] + 4, start[1] + 1, start[2] + 2], [e[0], e[1], e[2] - 6], e]
+      })
+    } else {
+      const y = h - 0.4 - thickness / 2
+      const zc = -d / 2 + 2.5 + length / 2
+      const fanY = y - thickness / 2 - fanSize * 0.105
+      coolerS.radiator = {
+        center: [x, y, zc],
+        length,
+        width: fanSize + 0.6,
+        thickness,
+        fanSize,
+        fans: Array.from({ length: count }, (_, i): Vec3 => [x, fanY, zc + (i - (count - 1) / 2) * (fanSize + 0.2)]),
+      }
+      const end = (dz: number): Vec3 => [x - 3.5, y - thickness / 2 - 0.4, zc + length / 2 - 2 + dz]
+      coolerS.tubes = [0, 1].map((k) => {
+        const dz = k * 1.6
+        const start: Vec3 = [pump[0], pump[1] + k * 1.4, pump[2]]
+        const e = end(dz)
+        return [start, [start[0] + 4, start[1] + 1.5, start[2] + 1], [e[0], e[1] - 4, e[2] - 3], e]
+      })
+    }
   }
 
   const pcieY = bp(0, layout.pcie[0].v)[1]
@@ -355,9 +436,17 @@ export function computeRig(build: Build): Rig {
       if (shroudY !== null) {
         grommets.push([gx, p0[2] + 1.6])
         gpuCables.push([p0, p1, [Math.min(w / 2 - 4.3, p1[0] + 1.6), (p1[1] + shroudY) / 2, p0[2] + 1.2], [gx, shroudY + 0.7, p0[2] + 1.6], [gx, shroudY - 1.9, p0[2] + 1.6]])
+      } else if (spot === 'camara-trasera') {
+        // Cruza la bandeja por un pasacables y baja por detrás hasta la fuente.
+        const tray = boardX - 0.45
+        gpuCables.push([p0, p1, [tray + 1.2, p1[1] - 1, p1[2] + 1], [tray - 1.2, p1[1] - 1.5, p1[2] + 1], [psuShape.x1 - 1.5, psuShape.y1 - 1, p1[2] + 1]])
       } else {
-        const top: Vec3 = [(psuShape.x0 + psuShape.x1) / 2, psuShape.y0 - 0.4, psuShape.z0 + 1.5]
-        gpuCables.push([p0, p1, [p1[0] + 0.5, (p1[1] + top[1]) / 2, (p1[2] + top[2]) / 2], top])
+        // Hasta los conectores de la fuente: por encima si está abajo, por debajo si está arriba.
+        const below = psuShape.center[1] < p1[1]
+        const end: Vec3 = below
+          ? [psuShape.x1 - 1, psuShape.y1 + 0.4, Math.min(psuShape.z1 - 1.5, p1[2])]
+          : [(psuShape.x0 + psuShape.x1) / 2, psuShape.y0 - 0.4, psuShape.z0 + 1.5]
+        gpuCables.push([p0, p1, [p1[0] + 0.5, (p1[1] + end[1]) / 2, (p1[2] + end[2]) / 2], end])
       }
     }
   }
@@ -371,6 +460,8 @@ export function computeRig(build: Build): Rig {
       ? ([ssdLayout.sata[0].position[0], ssdLayout.sata[0].position[1] + 0.6, ssdLayout.sata[0].position[2]] as Vec3)
       : bp(layout.m2[0].u0 + 4, layout.m2[0].v + 0.8, 0.7)
 
+  const ssdHidden = ssdLayout.m2.length > 0 && coolerS.fins.length > 0 && layout.m2[0].v > coolerS.finV[0] + 0.5
+
   const anchors: Record<PartId, Vec3> = {
     placa: bp(layout.chipset.u - 3.5, layout.chipset.v - 0.5, 0.3),
     cpu: bp(CPU_SPOT.u, CPU_SPOT.v + 2.5, 0.9),
@@ -381,7 +472,8 @@ export function computeRig(build: Build): Rig {
     ram: bp(sticks.reduce((sum, u) => sum + u, 0) / Math.max(1, sticks.length), layout.ramV + 7.5, ramTop + 0.2),
     ssd: ssdAnchor,
     gpu: gpuS ? bp(gpuS.u0 + 13.2, gpuS.pcbV + 0.6, gpuS.ht + 0.5) : bp(-8, 26, 12.5),
-    fuente: [psuShape.x1, psuShape.y1 + 0.1, psuShape.z0 + 6.9],
+    // En la cámara trasera, el anclaje está en la cara que da al lateral de atrás (desde ahí se ve).
+    fuente: spot === 'camara-trasera' ? [psuShape.x0, psuShape.y1 - 2, psuShape.z0 + 6.9] : [psuShape.x1, psuShape.y1 + 0.1, psuShape.z0 + 6.9],
     ventiladores: firstFan ? [firstFan.position[0], firstFan.position[1] - firstFan.size / 2 - 0.4, firstFan.position[2]] : [0, h / 2, -d / 2 + 1.5],
   }
 
@@ -404,12 +496,14 @@ export function computeRig(build: Build): Rig {
     ssd: ssdLayout,
     gpu: gpuS,
     cooler: coolerS,
-    psu: { ...psuShape, size: psu.size },
+    psu: psuShape,
     shroudY,
+    topShroudY,
     grommets,
     expansion,
     fans,
     cables: { atx24, eps, gpu: gpuCables },
     anchors,
+    ssdHidden,
   }
 }

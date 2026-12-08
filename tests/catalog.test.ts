@@ -34,7 +34,7 @@ const issue = (report: Report, rule: string) => report.issues.find((item) => ite
 describe('catálogo', () => {
   it('tiene el número de piezas previsto', () => {
     const counts = Object.fromEntries(Object.entries(catalog).map(([key, list]) => [key, list.length]))
-    assert.deepEqual(counts, { cpus: 10, motherboards: 12, ramKits: 10, gpus: 10, ssds: 6, psus: 10, coolers: 10, fans: 17, cases: 10 })
+    assert.deepEqual(counts, { cpus: 30, motherboards: 36, ramKits: 30, gpus: 30, ssds: 18, psus: 30, coolers: 30, fans: 28, cases: 30 })
   })
 
   it('los ventiladores de serie de cada caja existen y caben en sus huecos', () => {

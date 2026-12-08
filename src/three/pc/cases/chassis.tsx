@@ -418,3 +418,29 @@ export function CableHooks({ from, to, count, x }: { from: Vec3; to: Vec3; count
     </group>
   )
 }
+
+/** Vela del logo de Corsair: una hoja curva y estrecha. */
+const sails = new Map<number, Shape>()
+function sail(height: number) {
+  if (!sails.has(height)) {
+    const shape = new Shape()
+    shape.moveTo(0, -height / 2)
+    shape.quadraticCurveTo(0.22, 0, 0.05, height / 2)
+    shape.quadraticCurveTo(0.12, 0, -0.06, -height / 2)
+    sails.set(height, shape)
+  }
+  return sails.get(height) as Shape
+}
+
+/** Las tres velas del logo de Corsair (en el plano XY, mirando a +Z). */
+export function CorsairSails({ position, scale = 1, color = '#e5e7eb' }: { position?: Vec3; scale?: number; color?: string }) {
+  return (
+    <group position={position} scale={scale}>
+      {[0, 1, 2].map((i) => (
+        <mesh key={i} position={[i * 0.28 - 0.28, 0.02 * i, 0]} material={paint(color, 0.3, 0.45)}>
+          <shapeGeometry args={[sail(0.5 + i * 0.08)]} />
+        </mesh>
+      ))}
+    </group>
+  )
+}

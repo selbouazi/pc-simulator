@@ -1,15 +1,17 @@
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import { Select } from '@react-three/postprocessing'
 import { easing } from 'maath'
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { BufferAttribute, BufferGeometry, LineBasicMaterial, Vector3, type Camera, type Group } from 'three'
 import { partOrder, parts, type PartId } from '../../data/parts'
-import { EXPLODE, cardElement, labelElements, live } from './layout'
+import { COOLER_ASIDE, EXPLODE, cardElement, labelElements, live } from './layout'
 import { scenes } from '../../data/scenes'
 import { useReducedMotion } from '../../hooks/useReducedMotion'
 import { useAppStore } from '../../store/useAppStore'
 import { scrollToScene } from '../../timeline/scrollTimeline'
+import type { Build } from '../../catalog/types.ts'
 import type { Vec3 } from '../../types'
+import { steps } from '../../ui/builder/steps'
 import { simClock } from '../simClock'
 import { GpuCable, MainboardCables } from './Cables'
 import { Case } from './Case'
@@ -17,6 +19,7 @@ import { CaseFans } from './CaseFans'
 import { SCENE, explodeAmount, introWeight, labelsShown, phaseAt, roleHighlight, type Phase } from './choreography'
 import { Cooler } from './Cooler'
 import { Cpu } from './Cpu'
+import { Desk } from './Desk'
 import { Gpu } from './Gpu'
 import { Motherboard } from './Motherboard'
 import { Psu } from './Psu'
@@ -26,6 +29,44 @@ import { computeRig, type Rig } from './rig'
 import { RigContext, useRig } from './rigContext'
 
 const sceneIndex = (id: string) => scenes.findIndex((scene) => scene.id === id)
+const SSD_SCENE = sceneIndex('ssd')
+/** Escenas que miran dentro de la CPU: el disipador se levanta para dejarla a la vista. */
+const CPU_SCENES = ['cpu', 'nucleo', 'transistor'].map(sceneIndex)
+
+/** Paso del montador en el que aparece cada pieza: las de pasos posteriores aún no están montadas. */
+const STEP_OF: Record<PartId, number> = {
+  ...(Object.fromEntries(steps.flatMap((step, i) => (step.part ? [[step.part, i]] : []))) as Record<PartId, number>),
+  // La placa está desde el principio (la CPU va sobre ella) y los ventiladores vienen con la caja.
+  placa: 0,
+  ventiladores: steps.findIndex((step) => step.key === 'case'),
+}
+
+/** Qué pieza cambia con cada dato del montaje (para que encaje con un «clic» al elegirla). */
+const CHANGED: [PartId, (a: Build, b: Build) => boolean][] = [
+  ['cpu', (a, b) => a.cpu !== b.cpu],
+  ['placa', (a, b) => a.motherboard !== b.motherboard],
+  ['ram', (a, b) => a.ram !== b.ram],
+  ['disipador', (a, b) => a.cooler !== b.cooler],
+  ['ssd', (a, b) => a.ssds.join() !== b.ssds.join()],
+  // Al poner o quitar la gráfica ya entra o sale deslizándose.
+  ['gpu', (a, b) => a.gpu !== b.gpu && a.gpu !== null && b.gpu !== null],
+  ['fuente', (a, b) => a.psu !== b.psu],
+  ['ventiladores', (a, b) => a.fans.map((f) => f.fan).join() !== b.fans.map((f) => f.fan).join()],
+]
+
+/** Duración del encaje (ms) y cuánto se separa la pieza antes de caer en su sitio (fracción del despiece). */
+const SNAP_MS = 650
+const SNAP_LIFT = 0.4
+const backOut = (t: number) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2
+
+/** Separación extra de una pieza que se acaba de elegir: sale un poco y vuelve a su sitio pasándose un pelo. */
+function snapAmount(id: PartId, now: number) {
+  const start = live.snapped[id]
+  if (start === undefined) return 0
+  const t = (now - start) / SNAP_MS
+  if (t >= 1) return 0
+  return SNAP_LIFT * (1 - backOut(t))
+}
 
 
 const lineMaterial = new LineBasicMaterial({ color: '#cbd5e1', transparent: true, opacity: 0.4, depthWrite: false })
@@ -39,12 +80,23 @@ function Interactive({ id, highlighted, children }: { id: PartId; highlighted: b
   const info = parts[id]
 
   useFrame(() => {
-    const e = live.explode
-    group.current?.position.set(offset[0] * e, offset[1] * e, offset[2] * e)
+    if (!group.current) return
+    const { builderOpen, builderStep } = useAppStore.getState()
+    group.current.visible = !builderOpen || STEP_OF[id] <= builderStep
+    const e = live.explode + snapAmount(id, performance.now())
+    group.current.position.set(offset[0] * e, offset[1] * e, offset[2] * e)
+    if (id === 'disipador' && live.coolerAside > 0) {
+      const a = live.coolerAside
+      group.current.position.x += COOLER_ASIDE[0] * a
+      group.current.position.y += COOLER_ASIDE[1] * a
+      group.current.position.z += COOLER_ASIDE[2] * a
+    }
   })
 
   const interactiveNow = () => {
-    const { index } = phaseAt(useAppStore.getState().progress, true)
+    const { progress, builderOpen } = useAppStore.getState()
+    if (builderOpen) return false
+    const { index } = phaseAt(progress, true)
     return index === SCENE.vistaGeneral || index === SCENE.despiece
   }
 
@@ -107,34 +159,127 @@ function ExplodeLines() {
 
 const projected = new Vector3()
 
-/** Coloca cada etiqueta HTML sobre su pieza (proyección a la pantalla) y decide si se ve. */
+/** Separación entre la pieza y la columna de etiquetas, y entre etiquetas (px). */
+const LABEL_REACH = 44
+const LABEL_GAP = 6
+interface Placed {
+  id: PartId
+  x: number
+  y: number
+  ly: number
+  side: -1 | 1
+  height: number
+}
+
+/**
+ * Etiquetas de las piezas: un punto sobre la pieza, una raya fina y la etiqueta a un lado, en columna.
+ * Las de la izquierda del PC van a la izquierda y las de la derecha, a la derecha; en cada columna
+ * se ordenan de arriba abajo y se separan para que nunca se pisen.
+ */
 function projectLabels(camera: Camera, size: { width: number; height: number }, phase: Phase, anchors: Rig['anchors']) {
   const e = live.explode
-  const place = (id: PartId, el: HTMLElement) => {
+  const toScreen = (id: PartId) => {
     const offset = EXPLODE[id]
     const anchor = anchors[id]
     projected.set(anchor[0] + offset[0] * e, anchor[1] + offset[1] * e, anchor[2] + offset[2] * e).project(camera)
-    const x = ((projected.x + 1) / 2) * size.width
-    const y = ((1 - projected.y) / 2) * size.height
-    el.style.left = `${x}px`
-    el.style.top = `${y}px`
-    return projected.z < 1
+    return { x: ((projected.x + 1) / 2) * size.width, y: ((1 - projected.y) / 2) * size.height, inFront: projected.z < 1 }
   }
+
+  const builderOpen = useAppStore.getState().builderOpen
+  const shown: Placed[] = []
   for (const [id, { root, analogy }] of labelElements) {
-    const inFront = place(id, root)
-    const visible = inFront && labelsShown(phase, partOrder.indexOf(id)) && (id !== 'gpu' || live.gpuIn > 0.5)
+    const point = toScreen(id)
+    const visible = point.inFront && !builderOpen && labelsShown(phase, partOrder.indexOf(id)) && (id !== 'gpu' || live.gpuIn > 0.5)
     root.dataset.visible = visible ? 'true' : 'false'
     analogy.style.display = phase.index === SCENE.despiece ? 'inline' : 'none'
+    if (visible) shown.push({ id, x: point.x, y: point.y, ly: point.y, side: 1, height: root.offsetHeight || 24 })
+    else {
+      const el = labelElements.get(id)
+      if (el) {
+        el.line.style.opacity = '0'
+        el.dot.style.opacity = '0'
+      }
+    }
   }
+
+  if (shown.length) {
+    const panel = document.getElementById('panel')
+    const center = shown.reduce((sum, item) => sum + item.x, 0) / shown.length
+    for (const item of shown) item.side = item.x < center ? -1 : 1
+    for (const side of [-1, 1] as const) {
+      const column = shown.filter((item) => item.side === side).sort((a, b) => a.y - b.y)
+      if (!column.length) continue
+      const edge = side < 0 ? Math.min(...column.map((item) => item.x)) - LABEL_REACH : Math.max(...column.map((item) => item.x)) + LABEL_REACH
+      // Franja libre de la columna: el panel del texto de la escena (arriba a la derecha, o abajo en el móvil) no se tapa.
+      const widest = Math.max(...column.map((item) => labelElements.get(item.id)!.root.offsetWidth || 120))
+      const x = Math.min(Math.max(edge, side < 0 ? widest + 8 : 8), side < 0 ? size.width - 8 : size.width - widest - 8)
+      const left = side < 0 ? x - widest : x
+      let top = 64
+      let floor = size.height - 24
+      if (panel) {
+        const rect = panel.getBoundingClientRect()
+        if (rect.width > 0 && left < rect.right && left + widest > rect.left) {
+          if (rect.top < size.height / 2) top = Math.max(top, rect.bottom + 8)
+          else floor = Math.min(floor, rect.top - 8)
+        }
+      }
+      // De arriba abajo, cada etiqueta baja lo justo para no pisar la anterior; luego se recoloca si se sale por abajo.
+      let bottom = top
+      for (const item of column) {
+        item.ly = Math.max(item.y, bottom + item.height / 2)
+        bottom = item.ly + item.height / 2 + LABEL_GAP
+      }
+      const overflow = bottom - floor
+      if (overflow > 0) for (const item of column) item.ly = Math.max(item.ly - overflow, top + item.height / 2)
+      for (const item of column) {
+        const { root, line, dot } = labelElements.get(item.id)!
+        root.style.left = `${x}px`
+        root.style.top = `${item.ly}px`
+        root.style.transform = side < 0 ? 'translate(-100%, -50%)' : 'translate(0, -50%)'
+        line.setAttribute('x1', `${item.x}`)
+        line.setAttribute('y1', `${item.y}`)
+        line.setAttribute('x2', `${x}`)
+        line.setAttribute('y2', `${item.ly}`)
+        dot.setAttribute('cx', `${item.x}`)
+        dot.setAttribute('cy', `${item.y}`)
+        line.style.opacity = '1'
+        dot.style.opacity = '1'
+      }
+    }
+  }
+
   const hovered = useAppStore.getState().hoveredPart
-  if (cardElement.current && hovered) place(hovered, cardElement.current)
+  if (cardElement.current && hovered) {
+    const point = toScreen(hovered)
+    cardElement.current.style.left = `${point.x}px`
+    cardElement.current.style.top = `${point.y}px`
+  }
 }
 
 /** El PC que ha montado el visitante: caja, piezas interactivas, despiece y entrada o salida de la gráfica. */
 export function PcModel() {
   const reducedMotion = useReducedMotion()
-  const build = useAppStore((state) => state.build)
+  // Mientras se prueba una pieza en el montador se ve el montaje provisional.
+  const committed = useAppStore((state) => state.build)
+  const preview = useAppStore((state) => state.previewBuild)
+  const build = preview ?? committed
   const rig = useMemo(() => computeRig(build), [build])
+  const previous = useRef(committed)
+
+  // Al elegir una pieza en el montador, encaja en su sitio con un «clic».
+  useEffect(() => {
+    const before = previous.current
+    previous.current = committed
+    if (!useAppStore.getState().builderOpen) return
+    const now = performance.now()
+    for (const [id, changed] of CHANGED) if (changed(before, committed)) live.snapped[id] = now
+  }, [committed])
+
+  useEffect(() => {
+    live.anchors = rig.anchors
+    live.caseSize = { w: rig.case.w, h: rig.case.h, d: rig.case.d }
+    live.psu = { spot: rig.psu.spot, center: rig.psu.center }
+  }, [rig])
   const hasGpu = rig.gpu !== null
   const root = useRef<Group>(null)
   const gpuSlot = useRef<Group>(null)
@@ -144,8 +289,14 @@ export function PcModel() {
   const roles = useMemo(() => partOrder.filter((id) => id !== 'placa' && (hasGpu || id !== 'gpu')), [hasGpu])
 
   useFrame((state, delta) => {
-    const phase = phaseAt(useAppStore.getState().progress, reducedMotion)
-    live.explode = explodeAmount(phase)
+    const { progress, builderOpen, builderStep } = useAppStore.getState()
+    const phase = phaseAt(progress, reducedMotion)
+    live.explode = builderOpen ? 0 : explodeAmount(phase)
+    // Dentro de la CPU, y en la escena del SSD si el disipador lo tapa, este se levanta un momento.
+    const covered = CPU_SCENES.includes(phase.index) || (rig.ssdHidden && phase.index === SSD_SCENE)
+    const aside = !builderOpen && covered ? 1 : 0
+    if (reducedMotion) live.coolerAside = aside
+    else easing.damp(live, 'coolerAside', aside, 0.35, Math.min(delta, 0.1))
 
     // Con gráfica dedicada, la tarjeta entra deslizándose en su ranura; sin ella, sale.
     const target = hasGpu ? 1 : 0
@@ -156,13 +307,16 @@ export function PcModel() {
       gpuSlot.current.visible = g > 0.01
       gpuSlot.current.position.set((1 - g) * 26, (1 - g) * 4, 0)
     }
-    if (cables.current) cables.current.visible = live.explode < 0.01
-    if (gpuCable.current) gpuCable.current.visible = live.explode < 0.01 && g > 0.97
+    // Los cables llegan con la fuente.
+    const wired = !builderOpen || builderStep >= STEP_OF.fuente
+    if (cables.current) cables.current.visible = live.explode < 0.01 && wired
+    if (gpuCable.current) gpuCable.current.visible = live.explode < 0.01 && g > 0.97 && wired
 
     // Portada: la torre se balancea despacio mientras la cámara la contempla.
-    if (root.current) root.current.rotation.y = reducedMotion ? 0 : introWeight(phase) * 0.45 * Math.sin(simClock.time * 0.3)
+    if (root.current) root.current.rotation.y = reducedMotion || builderOpen ? 0 : introWeight(phase) * 0.45 * Math.sin(simClock.time * 0.3)
 
-    const next = roleHighlight(phase, roles)
+    // En el montador se resalta la pieza del paso; en el recorrido, la que toca explicar.
+    const next = builderOpen ? steps[builderStep].part : roleHighlight(phase, roles)
     if (next !== highlight) setHighlight(next)
 
     projectLabels(state.camera, state.size, phase, rig.anchors)
@@ -209,6 +363,7 @@ export function PcModel() {
           <GpuCable />
         </group>
         <ExplodeLines />
+        <Desk />
       </group>
     </RigContext.Provider>
   )

@@ -1,6 +1,6 @@
 import { useFrame } from '@react-three/fiber'
-import type { ComponentType, ReactNode } from 'react'
-import type { Material, MeshPhysicalMaterial } from 'three'
+import { useRef, type ComponentType, type ReactNode } from 'react'
+import type { Group, Material, MeshPhysicalMaterial } from 'three'
 import type { Vec3 } from '../../../types'
 import { glassMaterial, mat, paint } from '../materials'
 import { useRig } from '../rigContext'
@@ -31,8 +31,8 @@ export interface ShellConfig {
   inner: Material
   /** Grosor del frontal desmontable: el chasis termina antes. */
   frontDepth: number
-  /** Ventana del techo con su dibujo: márgenes laterales, trasero y delantero (franja de conexiones). */
-  top: { side: number; rear: number; front: number; pattern: Pattern; filterFrame?: Material }
+  /** Ventana del techo con su dibujo: márgenes laterales, trasero y delantero (franja de conexiones). Lisa si no tiene. */
+  top: { side: number; rear: number; front: number; pattern: Pattern | 'liso'; filterFrame?: Material }
   rearVerticalSlots?: number
   /** Pasacables de la bandeja: con goma o huecos sin más. */
   rubberGrommets?: boolean
@@ -47,7 +47,7 @@ export interface ShellConfig {
   ventedSide?: Pattern
   /** Lateral izquierdo también ventilado. */
   ventedLeft?: Pattern
-  /** La fuente se ve por detrás (en las pequeñas va delante y solo asoma un enchufe). */
+  /** La fuente se ve por detrás (en las pequeñas va delante y solo asoma un enchufe). Por defecto, si toca la trasera. */
   rearPsu?: boolean
   /** Si la fuente va delante: dónde asoma el enchufe del alargador en la trasera. */
   inlet?: 'arriba' | 'abajo'
@@ -74,12 +74,15 @@ export function Shell(config: ShellConfig) {
   const L = ZF - Z0
   const shroudY = rig.shroudY
   const side = useSidePanel(X1 - 0.25)
+  const left = useRef<Group>(null)
   const ownGlass = config.glass
 
   const vented = config.ventedSide ? fadingPerforated(config.ventedSide, L - 3, H - 3, config.bodyColor) : null
   const ventedFrame = config.ventedSide ? body : null
 
-  useFrame(() => {
+  useFrame(({ camera }) => {
+    // Si la cámara mira desde fuera del lateral izquierdo (la fuente de las cajas de doble cámara), ese lateral no se dibuja.
+    if (left.current) left.current.visible = camera.position.x > left.current.matrixWorld.elements[12] + X0
     if (ownGlass) followGlass(ownGlass)
     if (vented) followFade(vented)
   })
@@ -103,7 +106,8 @@ export function Shell(config: ShellConfig) {
   const exW = 13.4 + vertical * 2.03
   const exCx = ex.x + (vertical * 2.03) / 2
   const psu = rig.psu
-  const rearPsu = config.rearPsu ?? shroudY !== null
+  const rearPsu = config.rearPsu ?? psu.z0 <= Z0 + 1.5
+  const inlet = config.inlet ?? ((psu.y0 + psu.y1) / 2 > h / 2 ? 'arriba' : 'abajo')
   const rearHoles: HoleSpec[] = [
     { x: fanPos[0], y: fanPos[1] - (Y0 + H / 2), radius: fanSize * 0.48 },
     { x: ioX, y: ioY - (Y0 + H / 2), w: 4.6, h: 16.2, r: 0.1 },
@@ -154,6 +158,7 @@ export function Shell(config: ShellConfig) {
       <mesh position={[0, Y0 + 0.05, zc]} material={body} receiveShadow>
         <boxGeometry args={[w, 0.1, L]} />
       </mesh>
+      <group ref={left}>
       {config.ventedLeft ? (
         <group>
           <Plate size={[L, H]} holes={[{ x: 0, y: 0, w: L - 3, h: H - 3, r: 0.6 }]} thickness={0.12} material={body} position={[X0 + 0.06, Y0 + H / 2, zc]} rotation={[0, -Math.PI / 2, 0]} />
@@ -162,10 +167,11 @@ export function Shell(config: ShellConfig) {
       ) : (
         <Rounded args={[0.12, H, L]} radius={0.05} position={[X0 + 0.06, Y0 + H / 2, zc]} material={body} />
       )}
+      </group>
 
       {/* Techo: chapa con ventana, rejilla y filtro magnético */}
-      <Plate size={[w, L]} holes={[{ x: 0, y: -(winZ - zc), w: winW, h: winL, r: 0.6 }]} thickness={0.1} material={body} position={[0, h - 0.05, zc]} rotation={[-Math.PI / 2, 0, 0]} />
-      <Perforated size={[winW, winL]} kind={t.pattern} color={config.bodyColor} position={[0, h - 0.08, winZ]} rotation={[-Math.PI / 2, 0, 0]} />
+      <Plate size={[w, L]} holes={t.pattern === 'liso' ? [] : [{ x: 0, y: -(winZ - zc), w: winW, h: winL, r: 0.6 }]} thickness={0.1} material={body} position={[0, h - 0.05, zc]} rotation={[-Math.PI / 2, 0, 0]} />
+      {t.pattern !== 'liso' && <Perforated size={[winW, winL]} kind={t.pattern} color={config.bodyColor} position={[0, h - 0.08, winZ]} rotation={[-Math.PI / 2, 0, 0]} />}
       {t.filterFrame && (
         <group>
           <Perforated size={[winW + 0.4, winL + 0.4]} kind="fina" color="#0b0c0e" position={[0, h + 0.1, winZ]} rotation={[-Math.PI / 2, 0, 0]} metalness={0.2} />
@@ -193,7 +199,7 @@ export function Shell(config: ShellConfig) {
       <Hole size={[1.5, 1.4]} position={[ioX, ioY + 5.6, Z0 + 0.08]} rotation={[0, Math.PI, 0]} />
       {!rearPsu && (
         // Toma de red: un alargador lleva la corriente a la fuente, que va delante.
-        <group position={[X1 - 3.5, config.inlet === 'arriba' ? h - 2.6 : Y0 + 2.6, Z0 - 0.1]}>
+        <group position={[X1 - 3.5, inlet === 'arriba' ? h - 2.6 : Y0 + 2.6, Z0 - 0.1]}>
           <Rounded args={[2.8, 2, 0.3]} radius={0.15} material={mat.plastic} />
           <mesh position-z={-0.16} rotation-y={Math.PI} material={paint('#050506', 0, 1)}>
             <planeGeometry args={[2, 1.2]} />

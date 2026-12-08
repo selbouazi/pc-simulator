@@ -1,18 +1,16 @@
 import { useFrame } from '@react-three/fiber'
-import { easing } from 'maath'
-import { useMemo, useRef } from 'react'
-import { BufferAttribute, BufferGeometry, DoubleSide, MeshStandardMaterial, type Group, type Texture } from 'three'
-import { useReducedMotion } from '../../../hooks/useReducedMotion'
-import { useAppStore } from '../../../store/useAppStore'
+import { useMemo } from 'react'
+import { BufferAttribute, BufferGeometry, DoubleSide, MeshStandardMaterial, type Texture } from 'three'
 import { simClock } from '../../simClock'
-import { glassState, phaseAt } from '../choreography'
 import type { CaseLook } from '../looks'
-import { glassMaterial, ledMaterial, mat, paint } from '../materials'
+import { ledMaterial, mat, paint } from '../materials'
 import { useRig } from '../rigContext'
-import { createMeshAlpha, createSlotAlpha, createTriangleAlpha, createWoodTexture } from '../textures'
+import { createMeshAlpha, createTriangleAlpha, createWoodTexture } from '../textures'
+import { CaseFace } from './CaseFace'
+import type { FootProps } from './feet'
+import { Shell } from './Shell'
 
 const powerLed = ledMaterial('#ffffff', 3)
-const ventPanel = new MeshStandardMaterial({ color: '#1a1c1f', metalness: 0.55, roughness: 0.45, alphaMap: createSlotAlpha(46), alphaTest: 0.5, transparent: true, side: DoubleSide })
 const leds = new Map<string, MeshStandardMaterial>()
 /** Luz del frontal (una por color, compartida: la caja la hace «respirar» en cada fotograma). */
 function frontLedFor(color = '#bfe3ff') {
@@ -90,106 +88,93 @@ function FrontFill({ look, w, h }: { look: CaseLook; w: number; h: number }) {
   )
 }
 
+/** Marco del frontal: el plástico negro de casi todas, o la chapa de la caja si es clara. */
+function faceFrame(look: CaseLook) {
+  const light = Number.parseInt(look.body.slice(1, 3), 16) > 0x90
+  return light ? paint(look.body, 0.5, 0.45) : mat.plastic
+}
+
+/** Patas metálicas finas (North y parecidas). */
+function SlimFoot({ x, z, height }: FootProps) {
+  return (
+    <mesh position={[x, height / 2, z]} material={mat.brushed}>
+      <cylinderGeometry args={[0.45, 0.3, height, 16]} />
+    </mesh>
+  )
+}
+
+/** Tira de goma bajo la caja. */
+function StripFoot({ x, z, height }: FootProps) {
+  return (
+    <mesh position={[x, height / 2, z]} material={mat.rubber}>
+      <boxGeometry args={[3, height, 5]} />
+    </mesh>
+  )
+}
+
 /**
- * Caja genérica para los modelos que aún no tienen modelo propio: medidas reales y el frontal,
- * el lateral y las luces de su ficha visual.
+ * Caja de los modelos que aún no tienen modelo propio. Usa el mismo chasis que las hechas a mano (Shell), con
+ * la ficha de cada caja (looks.ts): su frontal, sus luces, la forma de su cubierta de la fuente (o ninguna,
+ * si la fuente va arriba, delante o en la cámara de atrás), la rejilla del techo y la franja bajo el cristal.
  */
 export function GenericCase() {
   const rig = useRig()
   const CASE = rig.case
   const SHROUD_Y = rig.shroudY
-  const X0 = -CASE.w / 2
   const X1 = CASE.w / 2
-  const Z0 = -CASE.d / 2
   const Z1 = CASE.d / 2
   const Y0 = CASE.feet
   const Y1 = CASE.h
-  const T = CASE.wall
+  const FRONT = 1
   const look = rig.looks.pcCase
+  const chassis = look.chassis ?? {}
   const body = paint(look.body, 0.55, 0.48)
   const boardFront = rig.bp(rig.board.u1, 0)[2]
   const frontLed = frontLedFor(look.light?.color)
   const ledColor = look.light?.color
-  const vent = ventPanel
-  const reducedMotion = useReducedMotion()
-  const glass = useRef<Group>(null)
+  const band = chassis.band && SHROUD_Y !== null ? { height: SHROUD_Y - Y0 + 0.4, pattern: chassis.band === 'liso' ? undefined : chassis.band } : undefined
 
-  const topMesh = useMemo(() => {
-    const topAlpha = createMeshAlpha(56)
-    topAlpha.repeat.set(1, 2)
-    return new MeshStandardMaterial({ color: look.body, metalness: 0.6, roughness: 0.45, alphaMap: topAlpha, alphaTest: 0.5 })
-  }, [look])
-
-  useFrame((_, delta) => {
-    const phase = phaseAt(useAppStore.getState().progress, reducedMotion)
-    const { opacity, slide } = glassState(phase)
-    if (reducedMotion) glassMaterial.opacity = opacity
-    else easing.damp(glassMaterial, 'opacity', opacity, 0.12, delta)
-    ventPanel.opacity = Math.min(1, glassMaterial.opacity / 0.85)
-    if (glass.current) {
-      glass.current.visible = glassMaterial.opacity > 0.01
-      glass.current.position.x = X1 - T / 2 + slide
-    }
+  useFrame(() => {
     // Los LEDs «respiran» suavemente en reposo.
     frontLedFor(ledColor).emissiveIntensity = 1.6 + Math.sin(simClock.time * 1.6) * 0.6
   })
 
   return (
-    <group>
-      {/* Patas: tiras de goma o patas metálicas finas (North) */}
-      {[
-        [X0 + 2, Z0 + 3],
-        [X1 - 2, Z0 + 3],
-        [X0 + 2, Z1 - 3],
-        [X1 - 2, Z1 - 3],
-      ].map(([x, z]) =>
-        look.feet === 'patas' ? (
-          <mesh key={`${x}${z}`} position={[x, Y0 / 2, z]} material={mat.brushed}>
-            <cylinderGeometry args={[0.45, 0.3, Y0, 16]} />
-          </mesh>
-        ) : (
-          <mesh key={`${x}${z}`} position={[x, Y0 / 2, z]} material={mat.rubber}>
-            <boxGeometry args={[3, Y0, 5]} />
-          </mesh>
-        ),
+    <Shell
+      body={body}
+      bodyColor={look.body}
+      inner={mat.steelInner}
+      frontDepth={FRONT}
+      top={{ side: 1.4, rear: 1.4, front: 5.5, pattern: chassis.top ?? 'redondos' }}
+      shroud={chassis.shroud ?? { frontCut: 10, frontWall: 'abierta' }}
+      rubberGrommets={chassis.rubberGrommets}
+      band={band}
+      ventedSide={look.side === 'chapa-ventilada' ? 'ranuras' : undefined}
+      glassScrews
+      Foot={look.feet === 'patas' ? SlimFoot : StripFoot}
+    >
+      {/* Frontal propio de la caja (malla, cristal, puerta o la Y de la Torrent) */}
+      {chassis.face && (
+        <group position={[0, (Y0 + Y1) / 2, Z1 - FRONT]}>
+          <CaseFace face={chassis.face} look={look} w={CASE.w} h={Y1 - Y0} depth={FRONT} frame={faceFrame(look)} />
+        </group>
       )}
 
-      {/* Base, techo, trasera y lateral izquierdo */}
-      <mesh position={[0, Y0 + T / 2, 0]} material={body} receiveShadow>
-        <boxGeometry args={[CASE.w, T, CASE.d]} />
-      </mesh>
-      <mesh position={[0, Y1 - T / 2, 0]} material={body}>
-        <boxGeometry args={[CASE.w, T, CASE.d]} />
-      </mesh>
-      <mesh position={[0, Y1 + 0.02, -1]} rotation-x={-Math.PI / 2} material={topMesh}>
-        <planeGeometry args={[CASE.w - 4, CASE.d - 12]} />
-      </mesh>
-      <mesh position={[0, (Y0 + Y1) / 2, Z0 + T / 2]} material={body} receiveShadow>
-        <boxGeometry args={[CASE.w, Y1 - Y0, T]} />
-      </mesh>
-      <mesh position={[X0 + T / 2, (Y0 + Y1) / 2, 0]} material={body} receiveShadow>
-        <boxGeometry args={[T, Y1 - Y0, CASE.d]} />
-      </mesh>
-      {/* Bandeja de la placa base */}
-      <mesh position={[rig.boardX - 0.45, (Y0 + Y1) / 2, 0]} material={mat.steelInner} receiveShadow>
-        <boxGeometry args={[0.1, Y1 - Y0 - 0.4, CASE.d - 0.4]} />
-      </mesh>
-
-      {/* Frontal: marco, relleno propio del modelo y luces */}
+      {/* Frontal: marco, relleno propio del modelo (si no tiene ficha de frontal) y luces */}
       <group position={[0, (Y0 + Y1) / 2, Z1]}>
-        {[
+        {!chassis.face && [
           [0, (Y1 - Y0) / 2 - 1, CASE.w, 2],
           [0, -(Y1 - Y0) / 2 + 1, CASE.w, 2],
-          [X0 + 1, 0, 2, Y1 - Y0],
+          [-X1 + 1, 0, 2, Y1 - Y0],
           [X1 - 1, 0, 2, Y1 - Y0],
         ].map(([x, y, w, h]) => (
           <mesh key={`${x}${y}`} position={[x, y, -0.4]} material={look.front === 'listones-madera' ? body : mat.plastic}>
             <boxGeometry args={[w, h, 1]} />
           </mesh>
         ))}
-        <FrontFill look={look} w={CASE.w - 4} h={Y1 - Y0 - 4} />
+        {!chassis.face && <FrontFill look={look} w={CASE.w - 4} h={Y1 - Y0 - 4} />}
         {look.light?.where === 'canto' && (
-          <mesh position={[X1 - 1, 0, 0.12]} material={frontLed}>
+          <mesh position={[X1 - 0.35, 0, 0.12]} material={frontLed}>
             <boxGeometry args={[0.18, Y1 - Y0 - 6, 0.06]} />
           </mesh>
         )}
@@ -219,6 +204,13 @@ export function GenericCase() {
         </group>
       )}
 
+      {/* Cubierta de la fuente bajo el techo (Torrent): una chapa horizontal; la fuente se ve por el cristal */}
+      {rig.topShroudY !== null && (
+        <mesh position={[0.15, rig.topShroudY, 0]} material={body} castShadow receiveShadow>
+          <boxGeometry args={[CASE.w - 0.6, 0.2, CASE.d - 0.6]} />
+        </mesh>
+      )}
+
       {/* Botón de encendido y puertos frontales en el techo */}
       <group position={[0, Y1, Z1 - 3.2]}>
         <mesh position={[X1 - 5, 0.15, 0]} material={mat.plastic}>
@@ -239,61 +231,6 @@ export function GenericCase() {
           <circleGeometry args={[0.22, 20]} />
         </mesh>
       </group>
-
-      {/* Tapas de las ranuras de expansión y hueco del panel trasero */}
-      {rig.expansion.y.map((y) => (
-        <mesh key={y} position={[rig.expansion.x, y, Z0 - 0.02]} material={mat.brushed}>
-          <boxGeometry args={[11, 1.6, 0.05]} />
-        </mesh>
-      ))}
-      <mesh position={[rig.boardX + 1.3, Y1 - 9, Z0 - 0.02]} material={mat.chip}>
-        <boxGeometry args={[2.6, 14.5, 0.05]} />
-      </mesh>
-
-      {/* Cubierta de la fuente con pasacables (deja hueco delante para los ventiladores) */}
-      {SHROUD_Y !== null && (
-        <group>
-          <mesh position={[0.15, SHROUD_Y, -2.05]} material={body} castShadow receiveShadow>
-            <boxGeometry args={[CASE.w - 0.6, 0.2, CASE.d - 4.4]} />
-          </mesh>
-          <mesh position={[X1 - 0.5, (Y0 + SHROUD_Y) / 2, -2.05]} material={body} receiveShadow>
-            <boxGeometry args={[0.2, SHROUD_Y - Y0, CASE.d - 4.4]} />
-          </mesh>
-          {look.shroudVents && (
-            <mesh position={[1, SHROUD_Y + 0.11, CASE.d / 2 - 12]} rotation-x={-Math.PI / 2} material={topMesh}>
-              <planeGeometry args={[CASE.w - 6, 12]} />
-            </mesh>
-          )}
-          {rig.grommets.map(([x, z]) => (
-            <mesh key={`${x}${z}`} position={[x, SHROUD_Y + 0.11, z]} rotation-x={-Math.PI / 2} material={mat.rubber}>
-              <circleGeometry args={[1.5, 32]} />
-            </mesh>
-          ))}
-        </group>
-      )}
-
-      {/* Lateral: cristal templado con serigrafía o chapa con ranuras (se mueven juntos en el despiece) */}
-      <group ref={glass} position={[X1 - T / 2, (Y0 + Y1) / 2, 0]}>
-        {look.side === 'cristal' ? (
-          <mesh material={glassMaterial} renderOrder={10}>
-            <boxGeometry args={[0.4, Y1 - Y0 - 0.6, CASE.d - 0.6]} />
-          </mesh>
-        ) : (
-          <mesh rotation-y={Math.PI / 2} material={vent}>
-            <planeGeometry args={[CASE.d - 0.6, Y1 - Y0 - 0.6]} />
-          </mesh>
-        )}
-        {[(Y1 - Y0) / 2 - 1.1, -(Y1 - Y0) / 2 + 1.1].map((y) => (
-          <mesh key={y} position={[0.21, y, 0]} material={body}>
-            <boxGeometry args={[0.02, 1.2, CASE.d - 0.6]} />
-          </mesh>
-        ))}
-        {[CASE.d / 2 - 1.1, -CASE.d / 2 + 1.1].map((z) => (
-          <mesh key={z} position={[0.21, 0, z]} material={body}>
-            <boxGeometry args={[0.02, Y1 - Y0 - 0.6, 1.2]} />
-          </mesh>
-        ))}
-      </group>
-    </group>
+    </Shell>
   )
 }

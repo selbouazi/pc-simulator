@@ -20,6 +20,8 @@ export interface Cpu {
   socket: Socket
   cores: number
   threads: number
+  /** Núcleos de rendimiento (P) en las híbridas sin Hyper-Threading; el resto son de eficiencia (E). */
+  pCores?: number
   /** Potencia nominal de diseño (W). */
   tdp: number
   /** Consumo sostenido en carga máxima (PL2 en Intel, PPT en AMD), en W. */
@@ -74,7 +76,7 @@ export interface RamKit {
 export interface Gpu {
   id: string
   name: string
-  brand: 'NVIDIA' | 'AMD'
+  brand: 'NVIDIA' | 'AMD' | 'Intel'
   vram: number
   vramType: string
   tdp: number

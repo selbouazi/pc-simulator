@@ -1,22 +1,9 @@
 import type { ReactNode } from 'react'
-import { Shape } from 'three'
 import { mat, paint } from '../materials'
 import { useRig } from '../rigContext'
-import { DriveCage, FrontPanel, IoRow, Logo, Rounded, type IoItem } from './chassis'
+import { CorsairSails, DriveCage, FrontPanel, IoRow, Logo, Rounded, type IoItem } from './chassis'
 import { Shell, type ShroudSpec } from './Shell'
 
-/** Vela del logo de Corsair: una hoja curva y estrecha. */
-const sails = new Map<number, Shape>()
-function sail(height: number) {
-  if (!sails.has(height)) {
-    const shape = new Shape()
-    shape.moveTo(0, -height / 2)
-    shape.quadraticCurveTo(0.22, 0, 0.05, height / 2)
-    shape.quadraticCurveTo(0.12, 0, -0.06, -height / 2)
-    sails.set(height, shape)
-  }
-  return sails.get(height) as Shape
-}
 
 /** Pata ancha de plástico con su taco de goma. */
 function Foot({ x, z, height }: { x: number; z: number; height: number }) {
@@ -78,13 +65,7 @@ function CorsairAirflow({
       <group position={[0, Y0 + H / 2, ZF]}>
         <FrontPanel size={[w, H]} depth={front} margin={{ side: 1.4, top: ioOnFront ? 3.6 : 2, bottom: 2.2 }} pattern="triangulos" color={look.frontColor} frame={frame} />
         {/* Las velas de Corsair y su nombre, abajo en el marco */}
-        <group position={[-2.6, -H / 2 + 1.1, front + 0.02]}>
-          {[0, 1, 2].map((i) => (
-            <mesh key={i} position={[i * 0.28 - 0.28, 0.02 * i, 0]} material={paint('#e5e7eb', 0.3, 0.45)}>
-              <shapeGeometry args={[sail(0.5 + i * 0.08)]} />
-            </mesh>
-          ))}
-        </group>
+        <CorsairSails position={[-2.6, -H / 2 + 1.1, front + 0.02]} />
         <Logo text="CORSAIR" width={4} spacing={0.16} weight={700} color="#e5e7eb" position={[0.5, -H / 2 + 1.1, front + 0.02]} />
         {/* Raíles de los ventiladores frontales */}
         {[-1, 1].map((s) => (

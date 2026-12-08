@@ -11,7 +11,8 @@ export function useKeyboardNav(reducedMotion: boolean) {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.altKey || event.ctrlKey || event.metaKey || usesArrows(event.target)) return
-      const { sceneIndex } = useAppStore.getState()
+      const { sceneIndex, builderOpen } = useAppStore.getState()
+      if (builderOpen) return
       if (event.key === 'ArrowRight') scrollToScene(sceneIndex + 1, !reducedMotion)
       else if (event.key === 'ArrowLeft') scrollToScene(sceneIndex - 1, !reducedMotion)
     }

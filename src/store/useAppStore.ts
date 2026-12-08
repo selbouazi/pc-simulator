@@ -24,6 +24,12 @@ interface AppState {
   /** Ejemplo cargado, o null si el montaje se ha cambiado a mano. */
   preset: PcId | null
   builderOpen: boolean
+  /** Paso del montador en el que está el visitante. */
+  builderStep: number
+  /** Montaje provisional mientras se pasa el puntero por una pieza del catálogo (se ve en 3D sin elegirla). */
+  previewBuild: Build | null
+  /** Fallo simulado desde el panel (id de FAULT_DEMOS), o null. */
+  faultDemo: string | null
   setProgress: (progress: number) => void
   setPc: (pc: PcId) => void
   togglePc: () => void
@@ -36,6 +42,9 @@ interface AppState {
   setBuild: (changes: Partial<Build>) => void
   loadPreset: (pc: PcId) => void
   setBuilderOpen: (open: boolean) => void
+  setBuilderStep: (step: number) => void
+  setPreviewBuild: (build: Build | null) => void
+  setFaultDemo: (id: string | null) => void
 }
 
 export const useAppStore = create<AppState>((set) => ({
@@ -51,6 +60,10 @@ export const useAppStore = create<AppState>((set) => ({
   build: presets.A,
   preset: 'A',
   builderOpen: false,
+  builderStep: 0,
+  previewBuild: null,
+  faultDemo: null,
+  setFaultDemo: (faultDemo) => set({ faultDemo }),
   setProgress: (progress) =>
     set((state) => {
       const sceneIndex = sceneAt(progress, SCENE_COUNT)
@@ -72,8 +85,10 @@ export const useAppStore = create<AppState>((set) => ({
   setBuild: (changes) =>
     set((state) => {
       const build = { ...state.build, ...changes }
-      return { build, preset: null, pc: build.gpu ? 'B' : 'A' }
+      return { build, preset: null, pc: build.gpu ? 'B' : 'A', previewBuild: null }
     }),
-  loadPreset: (pc) => set({ pc, build: presets[pc], preset: pc }),
-  setBuilderOpen: (builderOpen) => set({ builderOpen }),
+  loadPreset: (pc) => set({ pc, build: presets[pc], preset: pc, previewBuild: null }),
+  setBuilderOpen: (builderOpen) => set({ builderOpen, previewBuild: null }),
+  setBuilderStep: (builderStep) => set({ builderStep, previewBuild: null }),
+  setPreviewBuild: (previewBuild) => set({ previewBuild }),
 }))
