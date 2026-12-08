@@ -185,7 +185,7 @@ export const scenes: SceneDef[] = [
       A: 'La iGPU lee las texturas de la RAM compartida y compite con la CPU por el mismo bus de memoria.',
       B: 'Los datos viajan por PCIe x16 hasta la tarjeta, se guardan en la VRAM y la GPU los procesa allí.',
     },
-    camera: { position: [156, 28, 64], target: [0, 24, 25], fov: 38, focus: 'torre' },
+    camera: { position: [156, 22, 76], target: [0, 18, 37], fov: 38, focus: 'torre' },
     components: ['cpu', 'ram', 'gpu', 'monitor'],
     animations: ['fotograma-etapas', 'ruta-grafica', 'salida-monitor'],
   },

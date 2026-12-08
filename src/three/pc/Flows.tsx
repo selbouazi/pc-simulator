@@ -23,6 +23,7 @@ import type { Vec3 } from '../../types'
 import { simClock } from '../simClock'
 import { POST_CYCLE, POST_STEPS, postClock } from './bootSequence'
 import { DESK_GAP } from './Desk'
+import { FRAME_CYCLE, FRAME_STEPS, frameClock } from './frameSequence'
 import { PROGRAM_CYCLE, PROGRAM_STEPS, programClock } from './programSequence'
 import { phaseAt, smooth, type Phase } from './choreography'
 import { live } from './layout'
@@ -43,6 +44,7 @@ const SCENES = {
   programa: sceneIndex('abrir-programa'),
   ram: sceneIndex('ram'),
   ssd: sceneIndex('ssd'),
+  grafica: sceneIndex('grafica'),
 }
 type FlowScene = keyof typeof SCENES
 
@@ -232,6 +234,15 @@ function buildFlows(rig: Rig) {
   // ── El SSD: los datos salen del SSD hacia la CPU ──
   flows.push({ scene: 'ssd', path: line(...ssdToCpu, cpuP), color: C.datos, size: 0.2, count: 14, speed: 8 })
 
+  // ── La gráfica y un fotograma ──
+  // La CPU lee la escena de la RAM y la manda a la gráfica: por PCIe a la VRAM de la tarjeta o, con la integrada, se queda en el chip.
+  const toGpu = gpu ? [anchors.ram, ...trace(ramUV, cpuUV), cpuP, ...trace(cpuUV, pcieUV), anchors.gpu] : [anchors.ram, ...trace(ramUV, cpuUV), cpuP]
+  flows.push({ scene: 'grafica', step: FRAME_STEPS.datos, path: line(...toGpu), color: C.datos, size: 0.85, count: 12, speed: 0 })
+  // Mientras dibuja, la GPU (o la iGPU dentro de la CPU) se enciende.
+  halos.push({ scene: 'grafica', position: v(gpu ? anchors.gpu : anchors.cpu), color: C.instrucciones, size: gpu ? 10 : 7, from: FRAME_STEPS.geometria[0], until: FRAME_STEPS.pixeles[1] })
+  // El fotograma terminado sale por el cable de vídeo hasta el monitor.
+  flows.push({ scene: 'grafica', step: FRAME_STEPS.salida, path: line(...toOut, curve(videoCable), [-5.4, 27, deskZ]), color: C.datos, size: 0.85, count: 12, speed: 0 })
+
   // Cable de la pared: se ve desde la escena de la energía hasta el final.
   const powerCord = new CatmullRomCurve3([v(plug), new Vector3(plug[0], plug[1], -d / 2 - 3), new Vector3(plug[0], 0.6, -d / 2 - 6), v(wall)])
   for (const flow of flows) {
@@ -303,6 +314,7 @@ export function Flows() {
       programa: off ? 0 : sceneWeight(phase, SCENES.programa),
       ram: off ? 0 : sceneWeight(phase, SCENES.ram),
       ssd: off ? 0 : sceneWeight(phase, SCENES.ssd),
+      grafica: off ? 0 : sceneWeight(phase, SCENES.grafica),
     }
     const wired = !off && phase.index >= SCENES.energia
     if (cordMesh.current) cordMesh.current.visible = wired
@@ -311,8 +323,9 @@ export function Flows() {
     const clocks = {
       post: { t: postClock(simClock.time), cycle: POST_CYCLE },
       programa: { t: programClock(simClock.time), cycle: PROGRAM_CYCLE },
+      grafica: { t: frameClock(simClock.time), cycle: FRAME_CYCLE },
     }
-    const clockOf = (scene: FlowScene) => (scene === 'programa' ? clocks.programa : clocks.post)
+    const clockOf = (scene: FlowScene) => (scene === 'programa' ? clocks.programa : scene === 'grafica' ? clocks.grafica : clocks.post)
 
     let n = 0
     for (const flow of flows) {
