@@ -1,5 +1,7 @@
 # PC Simulator · Cómo funciona un PC por dentro
 
+**Aquí se puede ver:** [pc-simulator.selbouazi.workers.dev](https://pc-simulator.selbouazi.workers.dev/)
+
 Una web de scroll cinematográfico en 3D: bajas por un PC real, desde la torre entera hasta un transistor, y ves cómo viaja la información por dentro.
 
 Se pueden comparar dos PCs:
